@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:0 18px 30px}
   const show=id=>["sAndroid","sAndroidMenu","sSafari","sIosOther","sInApp","sDesktop"].forEach(x=>$(x).hidden=x!==id);
   if(inApp)show("sInApp");else if(ios)show(iosOther?"sIosOther":"sSafari");else if(android)show("sAndroidMenu");else show("sDesktop");
   let evt=null;
-  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;if(!inApp)show("sAndroid")});
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;if(!inApp&&!ios)show("sAndroid")});
   $("bInstall").onclick=async()=>{if(!evt)return show("sAndroidMenu");evt.prompt();try{await evt.userChoice}catch(e){}evt=null};
   window.addEventListener("appinstalled",()=>{show("");$("sDone").hidden=false});
   $("bCopy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("bCopy").textContent="Copied: paste it into Safari or Chrome"}catch(e){$("bCopy").textContent=location.href}};

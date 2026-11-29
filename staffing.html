@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=12" defer></script>
+<script src="hub-shell.js?v=13" defer></script>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -128,7 +128,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14p
 code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
 </style>
 </head>
-<body>
+<body data-team-access>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="index.html">
@@ -145,7 +145,7 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
 
   <section class="panel auth" id="authPanel" hidden>
     <h2>Enter the password</h2>
-    <p class="muted" style="margin:0">Staffing uses the SAADI Hub password.</p>
+    <p class="muted" style="margin:0">Admin team: <a href="people.html">sign in to the Team pages as yourself</a> (People, Rota…) and Staffing opens without a password. Or use the SAADI Hub password.</p>
     <form id="authForm" class="wrap" style="gap:12px;margin:0" novalidate>
       <label class="f" for="authPass">Password <input type="password" id="authPass" autocomplete="current-password" required></label>
       <label class="row" for="authRemember" style="font-size:14px;gap:6px"><input type="checkbox" id="authRemember" checked> Remember on this device</label>
@@ -298,9 +298,10 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="hub-core.js?v=2"></script>
+<script src="hub-core.js?v=3"></script>
 <script src="enquiry-core.js?v=21"></script>
 <script src="staffing-core.js?v=5"></script>
 <script>

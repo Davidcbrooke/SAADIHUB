@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f20779">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SAADI Messages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="hub.css">
+<script src="hub-shell.js?v=13" defer></script>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .v{font-family:var(--display);font-size:34px;font-weight:700;line-height:1}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.kinds label{border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.kinds label small{display:block;font-weight:400;color:var(--muted)}
+.kinds input{margin-top:4px}.kinds label:has(input:checked){border-color:#c6152e;background:#fff5f6}
+.f{display:block;font-weight:600;margin:10px 0 4px}.f input,.f textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.f textarea{min-height:170px;resize:vertical;line-height:1.45}
+.to{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.to label{border:1px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:500}.to label:has(input:checked){border-color:#c6152e;background:#fff5f6;color:#7d0b1c}
+.to input{margin-right:6px}
+.plist{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.plist label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer}.plist label:first-child{border-top:0}
+.plist label.dis{opacity:.5;cursor:default}.plist .nm{flex:1}.plist .nm small{display:block;color:var(--muted)}
+.chip{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.c-on{background:#e3f5e8;color:#1e7a3a}.c-in{background:#e6effc;color:#1f4fa8}.c-never{background:#fff4d6;color:#7a5600}.c-none{background:#eee;color:#666}
+.sendbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.sendbar .who{flex:1;min-width:220px;font-size:14px}
+button.go{background:#c6152e;border-color:#c6152e;color:#fff;font-weight:700;padding:10px 22px}
+.hist{border-top:1px solid var(--line);padding:10px 0}.hist:first-child{border-top:0}.hist b{display:block}.hist .small{color:var(--muted)}
+.hist details{margin-top:4px}.hist pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0;background:var(--surface-2);padding:10px;border-radius:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:99px;font-weight:600;z-index:60}
+.small{font-size:13px}.bad{color:#7d0b1c}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="index.html"><img src="saadi-logo-white.png" alt="SAADI Gymnastics" width="64" height="61">
+      <div><div class="eyebrow">SAADI Gymnastics</div><h1>Messages</h1></div></a>
+    <div class="head-right"><button type="button" class="needs-auth" id="signOut">Sign out</button></div>
+  </header>
+  <section class="panel auth" id="authPanel" hidden></section>
+  <section class="panel" id="notManager" hidden><h2>This page is for managers</h2><p class="muted">Messages from SAADI are in the <a href="team/">SAADI Team app</a>.</p></section>
+
+  <main class="wrap needs-auth" id="main" hidden>
+    <div class="kpis">
+      <div class="kpi"><span class="v" id="kAll">–</span><span class="s">staff</span></div>
+      <div class="kpi good"><span class="v" id="kIn">–</span><span class="s">have signed in to the app</span></div>
+      <div class="kpi good"><span class="v" id="kPush">–</span><span class="s">have notifications on</span></div>
+      <div class="kpi bad"><span class="v" id="kNever">–</span><span class="s">never signed in</span></div>
+    </div>
+
+    <section class="panel">
+      <h2 style="margin-top:0">Send to staff</h2>
+      <p class="small muted">Each person gets it as an alert in SAADI Team, a phone notification (if they've switched them on) and an email from reception@.</p>
+      <div class="kinds">
+        <label><input type="radio" name="kind" value="app" checked><span>📲 The SAADI Team app link<small>Opens the "Get the app" page: install on iPhone or Android, sign in, turn on notifications.</small></span></label>
+        <label><input type="radio" name="kind" value="note"><span>✉️ A message<small>Anything else: a reminder, news, a change to the timetable.</small></span></label>
+      </div>
+      <label class="f">Subject <input id="subj" maxlength="120"></label>
+      <label class="f">Message <textarea id="text" maxlength="3000"></textarea></label>
+      <p class="small muted" style="margin:2px 0 0" id="btnNote"></p>
+
+      <div class="f" style="margin-top:16px">Who to send it to</div>
+      <div class="to" id="toOpts">
+        <label><input type="radio" name="to" value="never" checked>Not using the app yet <b id="nNever"></b></label>
+        <label><input type="radio" name="to" value="all">All staff <b id="nAll"></b></label>
+        <label><input type="radio" name="to" value="pick">Choose people</label>
+      </div>
+      <div id="pickWrap" hidden>
+        <div class="bar" style="margin-bottom:8px"><input type="search" id="q" placeholder="Search by name or job" style="flex:1;min-width:200px">
+          <button type="button" id="bTickAll">Tick all shown</button><button type="button" id="bTickNone">Untick all</button></div>
+        <div class="plist" id="plist"></div>
+      </div>
+      <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="email" checked> Also send it by email</label>
+      <div class="sendbar"><span class="who" id="who"></span><button type="button" class="go" id="bSend">Send</button></div>
+      <p class="small bad" id="msg"></p>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top:0">Sent</h2>
+      <div id="hist"><p class="muted">Nothing sent yet.</p></div>
+    </section>
+  </main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="team-auth.js?v=4"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)};
+let db,fn,PEOPLE=[],PICK=new Set(),HIST=[];
+const nm=p=>`${p.knownAs||p.firstName||""} ${p.lastName||""}`.trim();
+const TPL={
+  app:{subj:"Get the SAADI Team app",text:"We're moving our rota, holiday and staff documents into our own app, SAADI Team. It's where you'll see your shifts, ask for holiday, let us know if you're not well, and pick up extra shifts.\n\nTap the button below to put it on your phone (it takes a minute), then sign in with this email address. We'll email you a 6-digit code: there's no password.\n\nPlease turn on notifications when it asks, so you hear about new shifts straight away.",
+    note:'The email ends with a "Get the SAADI Team app" button that opens the install page.'},
+  note:{subj:"",text:"",note:'The email ends with an "Open SAADI Team" button.'}
+};
+const kind=()=>document.querySelector("[name=kind]:checked").value;
+const to=()=>document.querySelector("[name=to]:checked").value;
+function useTpl(){const k=kind(),t=TPL[k];
+  // only replace what's there if it's still the other template (never wipe something typed)
+  const other=TPL[k==="app"?"note":"app"];
+  if(!$("subj").value.trim()||$("subj").value===other.subj)$("subj").value=t.subj;
+  if(!$("text").value.trim()||$("text").value===other.text)$("text").value=t.text;
+  $("btnNote").textContent=t.note;
+  if(k==="note"&&to()==="never")document.querySelector("[name=to][value=all]").checked=true;
+  render();
+}
+document.querySelectorAll("[name=kind]").forEach(r=>r.onchange=useTpl);
+document.querySelectorAll("[name=to]").forEach(r=>r.onchange=render);
+$("q").oninput=renderPick;
+$("plist").addEventListener("change",e=>{const c=e.target.closest("[data-p]");if(!c)return;c.checked?PICK.add(c.dataset.p):PICK.delete(c.dataset.p);render()});
+$("bTickAll").onclick=()=>{shown().filter(p=>p.email).forEach(p=>PICK.add(p.id));renderPick();render()};
+$("bTickNone").onclick=()=>{PICK.clear();renderPick();render()};
+
+const staff=()=>PEOPLE.filter(p=>p.status!=="leaver");
+const using=p=>!!p.lastSignIn;
+const pushOn=p=>(p.pushDevices||0)>0;
+function chip(p){if(!p.email)return '<span class="chip c-none">no email</span>';
+  if(pushOn(p))return '<span class="chip c-on">🔔 notifications on</span>';
+  if(using(p))return '<span class="chip c-in">signed in</span>';
+  return '<span class="chip c-never">never signed in</span>'}
+function shown(){const q=$("q").value.trim().toLowerCase();return staff().filter(p=>!q||`${nm(p)} ${p.firstName||""} ${p.jobTitle||""}`.toLowerCase().includes(q))}
+function renderPick(){
+  $("plist").innerHTML=shown().map(p=>`<label class="${p.email?"":"dis"}"><input type="checkbox" data-p="${esc(p.id)}" ${PICK.has(p.id)?"checked":""} ${p.email?"":"disabled"}>
+    <span class="nm">${esc(nm(p))}<small>${esc(p.jobTitle||"")}</small></span>${chip(p)}</label>`).join("")||'<p class="muted" style="padding:10px">Nobody matches.</p>';
+}
+function targets(){const t=to(),s=staff().filter(p=>p.email);
+  return t==="all"?s:t==="never"?s.filter(p=>!using(p)):s.filter(p=>PICK.has(p.id))}
+function render(){
+  const s=staff();
+  $("kAll").textContent=s.length;$("kIn").textContent=s.filter(using).length;$("kPush").textContent=s.filter(pushOn).length;$("kNever").textContent=s.filter(p=>!using(p)).length;
+  $("nAll").textContent=`(${s.filter(p=>p.email).length})`;$("nNever").textContent=`(${s.filter(p=>p.email&&!using(p)).length})`;
+  $("pickWrap").hidden=to()!=="pick";if(to()==="pick")renderPick();
+  const t=targets(),n=t.map(nm);
+  $("who").innerHTML=t.length?`Goes to <b>${t.length}</b>: ${esc(n.slice(0,12).join(", "))}${n.length>12?` and ${n.length-12} more`:""}`:'<span class="bad">Nobody chosen yet.</span>';
+  const b=$("bSend");delete b.dataset.sure;b.textContent=t.length?`Send to ${t.length} ${t.length===1?"person":"people"}`:"Send";b.disabled=!t.length;
+}
+$("bSend").onclick=async()=>{
+  const t=targets(),subject=$("subj").value.trim(),text=$("text").value.trim(),b=$("bSend");$("msg").textContent="";
+  if(!subject||!text)return $("msg").textContent="Give it a subject and a message.";
+  if(!t.length)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent=`Sure? Send to ${t.length} now`;setTimeout(()=>{if(b.dataset.sure)render()},5000);return}
+  b.disabled=true;b.textContent="Sending…";
+  try{const r=await fn.httpsCallable("teamMessage",{timeout:300000})({kind:kind(),subject,text,pids:t.map(p=>p.id),email:$("email").checked});
+    toast(`Sent to ${r.data.sent}`);$("subj").value="";$("text").value="";PICK.clear();useTpl()}
+  catch(e){$("msg").textContent="Couldn't send: "+(e.message||e.code)}
+  render();
+};
+function renderHist(){
+  $("hist").innerHTML=HIST.length?HIST.map(h=>{const at=h.at&&h.at.toDate?h.at.toDate():null;
+    return `<div class="hist"><b>${h.kind==="app"?"📲 ":"✉️ "}${esc(h.subject)}</b><span class="small">${at?at.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"now"} · by ${esc(h.sentByName||"")} · to ${(h.pids||[]).length}${h.status==="sending"?" · sending…":""}${h.email===false?" · app only":" · app and email"}</span>
+      <details><summary class="small">Message and who it went to</summary><pre>${esc(h.text)}</pre><p class="small muted">${esc((h.pids||[]).map(id=>{const p=PEOPLE.find(x=>x.id===id);return p?nm(p):"(left)"}).join(", "))}</p></details></div>`}).join(""):'<p class="muted">Nothing sent yet.</p>';
+}
+TeamAuth.start({need:["manager","owner"],onReady:x=>{db=x.db;fn=x.fn;
+  $("main").hidden=false;useTpl();
+  db.collection("people").onSnapshot(s=>{PEOPLE=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>nm(a).localeCompare(nm(b)));render();renderHist()});
+  db.collection("messages").orderBy("at","desc").limit(25).onSnapshot(s=>{HIST=s.docs.map(d=>({id:d.id,...d.data()}));renderHist()},()=>{});
+}});
+</script>
+</body>
+</html>

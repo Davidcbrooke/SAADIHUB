@@ -180,12 +180,16 @@ const mailHtml = (first, heading, lines, button, url) => `<div style="font-famil
   <p style="color:#888;font-size:12px">SAADI Team · SAADI Gymnastics, Redbourn</p></div>`;
 const personName = p => `${p.knownAs || p.firstName || ""} ${p.lastName || ""}`.trim();
 
-async function notify(pid, { subject, heading, lines, button, url, push }) {
+async function notify(pid, { subject, heading, lines, button, url, push, email = true, from = null, text = null }) {
   const snap = await db.doc(`people/${pid}`).get();
   if (!snap.exists) return;
   const p = snap.data();
   if (p.status === "leaver") return;
-  if (p.email) {
+  // in-app alert: the bell on SAADI Team's home screen (works even when notifications are off)
+  try {
+    await db.collection(`people/${pid}/alerts`).add({ title: push.title, body: push.body, text, url, from, read: false, at: FV.serverTimestamp() });
+  } catch (e) { logger.warn("alert", pid, e.message); }
+  if (email && p.email) {
     try { await sendMail(p.email, personName(p), subject, mailHtml(p.knownAs || p.firstName, heading, lines, button, url)); }
     catch (e) { logger.warn("mail", pid, e.message); }
   }
@@ -201,6 +205,11 @@ async function notify(pid, { subject, heading, lines, button, url, push }) {
   await Promise.all(res.responses.map((r, i) => !r.success && /registration-token-not-registered|invalid-argument|invalid-registration/.test((r.error && r.error.code) || "")
     ? devs.docs[i].ref.delete() : null));
 }
+exports.deviceCount = onDocumentWritten("people/{pid}/devices/{dev}", async ev => {
+  const n = (await db.collection(`people/${ev.params.pid}/devices`).get()).size;
+  await db.doc(`people/${ev.params.pid}`).set({ pushDevices: n, pushAt: FV.serverTimestamp(), updatedBy: "device" }, { merge: true });
+});
+
 async function managers() {
   const q = await db.collection("people").where("role", "in", ["manager", "owner"]).get();
   return q.docs.filter(d => d.data().status !== "leaver").map(d => d.id);
@@ -336,6 +345,55 @@ exports.coverNotify = onDocumentWritten({ document: "openShifts/{id}", secrets: 
       push: { title: "Shift covered", body: `${when}: given to someone else this time. Thanks for offering!` }
     })));
   }
+});
+
+/* ------------------------------------------------------------------ messages from managers (Messages page)
+   To everyone or chosen staff: an alert in the app, a phone notification, and (optionally) an email. Logged in messages/. */
+exports.teamMessage = onCall({ secrets: [BREVO_API_KEY], timeoutSeconds: 300 }, async req => {
+  const me = who(req), d = req.data || {};
+  if (!me.mgr) throw new HttpsError("permission-denied", "Managers only.");
+  const subject = String(d.subject || "").trim().slice(0, 120), text = String(d.text || "").trim().slice(0, 3000);
+  const kind = d.kind === "app" ? "app" : "note", email = d.email !== false;
+  const pids = [...new Set((Array.isArray(d.pids) ? d.pids : []).map(String))].slice(0, 300);
+  if (!subject || !text) throw new HttpsError("invalid-argument", "Give it a subject and a message.");
+  if (!pids.length) throw new HttpsError("invalid-argument", "Choose who it goes to.");
+  const byName = await nameOf(me.pid);
+  const url = kind === "app" ? HUB + "team/get.html" : HUB + "team/";
+  const lines = text.split(/\n\s*\n/).map(x => esc(x.trim()).replace(/\n/g, "<br>")).filter(Boolean);
+  const ref = db.collection("messages").doc();
+  await ref.set({ subject, text, kind, email, pids, sentBy: me.pid, sentByName: byName, at: FV.serverTimestamp(), status: "sending" });
+  let sent = 0;
+  for (let i = 0; i < pids.length; i += 10) {
+    const r = await Promise.allSettled(pids.slice(i, i + 10).map(pid => notify(pid, {
+      subject, heading: subject, lines: [...lines, `From ${esc(byName)}`], email, from: byName, text,
+      button: kind === "app" ? "Get the SAADI Team app" : "Open SAADI Team", url,
+      push: { title: subject, body: text.replace(/\s+/g, " ").slice(0, 170) }
+    })));
+    sent += r.filter(x => x.status === "fulfilled").length;
+  }
+  await ref.update({ status: "sent", sent });
+  await audit({ kind: "message", action: "send", actor: req.auth.uid, docId: ref.id, count: pids.length });
+  return { id: ref.id, sent };
+});
+
+/* new shifts: the Rota page writes a notice when a manager puts someone on (or takes them off) a shift */
+exports.shiftNotify = onDocumentCreated({ document: "shiftNotices/{id}", secrets: [BREVO_API_KEY] }, async ev => {
+  const n = ev.data && ev.data.data();
+  if (!n) return;
+  const when = n.every ? `every ${n.dayName} from ${fmtDay(n.date)}` : fmtDay(n.date);
+  const what = String(n.what || "").slice(0, 200);
+  await Promise.all((n.added || []).slice(0, 60).map(pid => notify(pid, {
+    subject: `New shift: ${when}`, heading: "You've got a new shift",
+    lines: [`You've been put on the rota: <b>${esc(when)}</b>.`, esc(what), "It's in My shifts in SAADI Team. Can't make it? Tell Mel or Dave as early as you can."].filter(Boolean),
+    button: "My shifts", url: HUB + "team/#shifts",
+    push: { title: "New shift 📅", body: `${when}: ${what}`.slice(0, 180) }
+  })));
+  await Promise.all((n.removed || []).slice(0, 60).map(pid => notify(pid, {
+    subject: `Shift change: ${when}`, heading: "Your shift has changed",
+    lines: [`You're no longer on <b>${esc(what)}</b>, ${esc(when)}.`, "Check My shifts in SAADI Team for your latest rota."],
+    button: "My shifts", url: HUB + "team/#shifts",
+    push: { title: "Shift changed", body: `Off ${what}, ${when}`.slice(0, 180) }
+  })));
 });
 
 /* ------------------------------------------------------------------ documents: contracts to sign + company documents

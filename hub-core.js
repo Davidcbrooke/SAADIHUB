@@ -51,13 +51,40 @@ Hub.gate=function(onReady){
     Hub.$("authGo").disabled=true;msg.textContent="Checking…";
     const err=await Hub.openWithPassword(pw,Hub.$("authRemember").checked);
     Hub.$("authGo").disabled=false;msg.textContent=err;
-    if(!err){Hub.$("authPass").value="";panel.hidden=true;document.body.classList.add("signed-in");onReady()}
+    if(!err){Hub.$("authPass").value="";panel.hidden=true;document.body.classList.add("signed-in");shareWithTeam();onReady()}
   });
   document.querySelectorAll("[data-lock]").forEach(b=>b.onclick=Hub.lock);
   const id=Hub.saved();
-  if(id)Hub.open(id,true).then(err=>{if(err){remember(null,false);show()}else{document.body.classList.add("signed-in");onReady()}});
-  else show();
+  const fallback=()=>teamOpen().then(ok=>{if(ok){document.body.classList.add("signed-in");onReady()}else show()});
+  if(id)Hub.open(id,true).then(err=>{if(err){remember(null,false);fallback()}else{document.body.classList.add("signed-in");shareWithTeam();onReady()}});
+  else fallback();
 };
+
+/* ---------- Pages that allow it (Staffing): no Hub password for managers signed in to SAADI Team ----------
+   The Hub's data key is kept in hrConfig/hubAccess, which only managers and owners can read (Firestore rules).
+   It is saved there the first time an owner, signed in to SAADI Team, opens the page with the Hub password. */
+function teamUser(){
+  if(!window.firebase||!firebase.auth||!document.body.hasAttribute("data-team-access"))return Promise.resolve(null);
+  return new Promise(ok=>{const un=firebase.auth().onAuthStateChanged(u=>{un();ok(u)})});
+}
+async function teamOpen(){
+  try{
+    const u=await teamUser();if(!u)return false;
+    const t=await u.getIdTokenResult();if(!["manager","owner"].includes(t.claims.role))return false;
+    const d=await Hub.fs.doc("hrConfig/hubAccess").get();const k=d.exists&&d.data().dataKey;
+    if(!k||k.length<20)return false;
+    Hub.keyId=null;Hub.dataKey=k;Hub.keyDoc={role:"staff",dataKey:k,via:"team"};Hub.isOwner=false;Hub.viaTeam=true;return true;
+  }catch(e){return false}
+}
+async function shareWithTeam(){
+  try{
+    const u=await teamUser();if(!u||!Hub.dataKey)return;
+    const t=await u.getIdTokenResult();if(t.claims.role!=="owner")return;
+    const ref=Hub.fs.doc("hrConfig/hubAccess"),d=await ref.get();
+    if(d.exists&&d.data().dataKey===Hub.dataKey)return;
+    await ref.set({dataKey:Hub.dataKey,note:"Lets managers signed in to SAADI Team open Staffing without the Hub password",updatedBy:u.uid,updatedAt:new Date().toISOString()});
+  }catch(e){}
+}
 
 /* ---------- Business Plan: its own password ----------
    The plan lives under its own random data key, reachable only through the plan password's key document.

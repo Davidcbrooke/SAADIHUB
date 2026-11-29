@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Get the SAADI Team app</title>
+<meta name="theme-color" content="#1d1d1f">
+<meta name="robots" content="noindex">
+<meta name="description" content="SAADI Gymnastics staff app: your shifts, holiday, sickness, documents and shift offers on your phone.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAADI Team">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1d1f;--mute:#6b6b70;--line:#e6e6ea;--bg:#f5f5f7;--red:#c6152e;
+  --pink:#e94d8b;--yellow:#f6d32d;--orange:#f39200;--blue:#2f6fde;--teal:#0f9d9a;--green:#3aa655;--purple:#7c4bc4}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:16px/1.5 Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.bar{height:6px;background:linear-gradient(90deg,var(--pink) 0 14.3%,var(--yellow) 0 28.6%,var(--orange) 0 42.9%,var(--blue) 0 57.2%,var(--teal) 0 71.5%,var(--green) 0 85.8%,var(--purple) 0)}
+.hero{background:var(--ink);color:#fff;text-align:center;padding:calc(26px + env(safe-area-inset-top)) 20px 34px}
+.hero img.logo{height:76px}
+.hero .icon{width:88px;height:88px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.45);margin:18px auto 0;display:block}
+h1,h2{font-family:'Roboto Condensed',Arial,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.3px;margin:0}
+h1{font-size:32px;margin-top:16px;line-height:1.05}h2{font-size:19px;margin:0 0 8px}
+.hero p{opacity:.85;margin:10px auto 0;max-width:420px}
+main{max-width:520px;margin:0 auto;padding:18px 18px 30px}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:14px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.num{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;font:900 18px 'Roboto Condensed',Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.n1{background:var(--orange)}.n2{background:var(--blue)}.n3{background:var(--teal)}
+ol{margin:8px 0 0;padding-left:20px}ol li{margin:6px 0}
+.btn{display:block;width:100%;border:0;border-radius:99px;padding:16px;font:700 17px Roboto,Arial,sans-serif;background:var(--red);color:#fff;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #cfcfd4}
+.muted{color:var(--mute)}.small{font-size:13px}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.feat div{border-radius:14px;padding:12px;color:#fff;font-weight:700;font-size:14px}
+.f1{background:var(--teal)}.f2{background:var(--blue)}.f3{background:var(--orange)}.f4{background:var(--purple)}
+.share{display:inline-block;vertical-align:-3px}
+.done{background:#e3f5e8;color:#1e7a3a;border-radius:12px;padding:10px 12px;font-weight:500;margin-top:10px}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:0 18px 30px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<section class="hero">
+  <img class="logo" src="../saadi-logo-white.png" alt="SAADI Gymnastics">
+  <img class="icon" src="../icon-192.png" alt="">
+  <h1>Get the SAADI Team app</h1>
+  <p>Your shifts, holiday, sickness, documents and extra shifts you can pick up. All on your phone, with an alert when something changes.</p>
+</section>
+
+<main>
+  <!-- 1: install -->
+  <div class="card">
+    <div class="step"><span class="num n1">1</span><div style="flex:1">
+      <h2>Put it on your phone</h2>
+      <div id="sAndroid" hidden>
+        <p class="muted" style="margin:0">Tap the button and choose <b>Install</b>.</p>
+        <button class="btn" id="bInstall">Install SAADI Team</button>
+      </div>
+      <div id="sAndroidMenu" hidden>
+        <ol><li>Tap the <b>⋮</b> menu at the top right of Chrome</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li><li>Tap <b>Install</b></li></ol>
+      </div>
+      <div id="sSafari" hidden>
+        <ol><li>Tap the Share button <svg class="share" width="16" height="20" viewBox="0 0 14 18" aria-label="Share"><path d="M7 1v11M3 5l4-4 4 4M1 9v8h12V9" fill="none" stroke="#0a84ff" stroke-width="1.8"/></svg> at the bottom of Safari</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b>. SAADI Team is now on your Home Screen.</li></ol>
+      </div>
+      <div id="sIosOther" hidden>
+        <ol><li>Tap the Share button <svg class="share" width="16" height="20" viewBox="0 0 14 18" aria-label="Share"><path d="M7 1v11M3 5l4-4 4 4M1 9v8h12V9" fill="none" stroke="#0a84ff" stroke-width="1.8"/></svg> in the address bar</li>
+          <li>Tap <b>Add to Home Screen</b> (tap <b>More</b> if you can't see it)</li><li>Tap <b>Add</b></li></ol>
+      </div>
+      <div id="sInApp" hidden>
+        <p style="margin:0">You've opened this inside another app (like email, WhatsApp or Instagram), which can't install it.</p>
+        <ol><li>Tap <b>•••</b> or the compass and choose <b>Open in Safari</b> (Android: <b>Open in Chrome</b>)</li><li>Then follow the steps on this page again</li></ol>
+        <button class="btn ghost" id="bCopy">Copy the link</button>
+      </div>
+      <div id="sDesktop" hidden>
+        <p style="margin:0">Open this page on your phone: <b>hub.saadigymnastics.co.uk/team/get.html</b></p>
+        <p class="small muted">You can also use SAADI Team on this computer: skip to step 2.</p>
+      </div>
+      <div class="done" id="sDone" hidden>✅ Installed. Open SAADI Team from your Home Screen.</div>
+    </div></div>
+  </div>
+
+  <!-- 2: sign in -->
+  <div class="card">
+    <div class="step"><span class="num n2">2</span><div style="flex:1">
+      <h2>Sign in with your email</h2>
+      <p class="muted" style="margin:0">Open the app and type the email address SAADI has for you. We'll email you a 6-digit code. There's no password to remember.</p>
+      <a class="btn" href="./">Open SAADI Team</a>
+    </div></div>
+  </div>
+
+  <!-- 3: notifications -->
+  <div class="card">
+    <div class="step"><span class="num n3">3</span><div style="flex:1">
+      <h2>Turn on notifications</h2>
+      <p class="muted" style="margin:0">On the home screen of the app, tap <b>Turn on notifications</b> and then <b>Allow</b>. You'll hear straight away about new shifts, shifts you could pick up, messages and documents to sign.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <h2>What's in it</h2>
+    <div class="feat"><div class="f1">📅 My shifts</div><div class="f2">☀️ Request holiday</div><div class="f3">🙋 Shifts up for grabs</div><div class="f4">📄 Documents to read and sign</div></div>
+    <p class="small muted" style="margin:12px 0 0">Not well? Tap <b>I'm not well</b> and Mel and Dave know straight away. Only you and the owners see what's wrong.</p>
+  </div>
+  <p class="small muted" style="text-align:center">Stuck? Ask Mel or Dave, or reply to the email this link came in.</p>
+</main>
+<footer>SAADI Gymnastics · Redbourn AL3 7PP · Proud to be a British Gymnastics Club</footer>
+
+<script>
+"use strict";
+(function(){
+  const $=id=>document.getElementById(id), ua=navigator.userAgent;
+  const ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const android=/android/i.test(ua);
+  const inApp=/FBAN|FBAV|Instagram|Line\/|GSA\/|WhatsApp|Snapchat|LinkedInApp|; wv\)/i.test(ua);
+  const iosOther=/crios|fxios|edgios/i.test(ua);
+  const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(standalone){location.replace("./");return}
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
+  const show=id=>["sAndroid","sAndroidMenu","sSafari","sIosOther","sInApp","sDesktop"].forEach(x=>$(x).hidden=x!==id);
+  if(inApp)show("sInApp");else if(ios)show(iosOther?"sIosOther":"sSafari");else if(android)show("sAndroidMenu");else show("sDesktop");
+  let evt=null;
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;if(!inApp)show("sAndroid")});
+  $("bInstall").onclick=async()=>{if(!evt)return show("sAndroidMenu");evt.prompt();try{await evt.userChoice}catch(e){}evt=null};
+  window.addEventListener("appinstalled",()=>{show("");$("sDone").hidden=false});
+  $("bCopy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("bCopy").textContent="Copied: paste it into Safari or Chrome"}catch(e){$("bCopy").textContent=location.href}};
+})();
+</script>
+</body>
+</html>

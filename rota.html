@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=12" defer></script>
+<script src="hub-shell.js?v=13" defer></script>
 <style>
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .days{display:flex;gap:6px;flex-wrap:wrap}
@@ -387,7 +387,10 @@ async function saveAdd(every){
     if(every)TERM.weeks.forEach(w=>{if(w.monday<from)addWeek(w.monday,sid,{people:[],text:null})});
     else addWeek(from,sid,{people:[pid],text:null})}
   Object.entries(perWeek).forEach(([m,ch])=>batch.set(weekRef(m),{term:TERM.id,monday:m,changes:ch,...st},{merge:true}));
-  try{await batch.commit();$("dlgAdd").close();toast(`Added for ${fullNm(pid)}${every?" every week from now":" this week"}`)}
+  try{await batch.commit();$("dlgAdd").close();
+    const desc=[...[...AD.ticks].map(sid=>SLOTS.find(x=>x.id===sid)).filter(Boolean).map(slotTxt),...(custom?[`${what} ${RC.nice(a)}–${RC.nice(b)}`]:[])].join("; ");
+    const told=await tellShift([pid],[],RC.addDays(from,AD.day),desc,every);
+    toast(`Added for ${fullNm(pid)}${every?" every week from now":" this week"}${told?". They've been told.":""}`)}
   catch(err){$("adMsg").textContent="Couldn't save: "+err.message}
 }
 $("adWeek").onclick=()=>saveAdd(false);
@@ -494,13 +497,25 @@ $("dPick").addEventListener("change",e=>{const c=e.target.closest("[data-p]");if
 async function saveTimes(){const s=ED.s,a=$("dStart").value||null,b=$("dEnd").value||null;
   if(a!==(s.start||null)||b!==(s.end||null))await db.doc("rotaSlots/"+s.id).update({start:a,end:b,...stamp()})}
 const weekRef=m=>db.doc("rotaWeeks/"+RC.weekId(TERM.id,m));
-$("dWeek").onclick=async()=>{const s=ED.s;
+const slotTxt=s=>`${s.cls}${s.role&&s.role!==s.cls?` (${s.role})`:""}, ${RC.nice(s.start)}–${RC.nice(s.end)}`;
+// tell staff when they're put on or taken off a shift (alert in SAADI Team + phone notification + email)
+async function tellShift(added,removed,date,what,every){
+  added=[...new Set(added)].filter(Boolean);removed=[...new Set(removed)].filter(p=>p&&!added.includes(p));
+  if(!added.length&&!removed.length)return 0;
+  if(every)while(date<TODAY)date=RC.addDays(date,7);else if(date<TODAY)return 0;
+  try{await db.collection("shiftNotices").add({added:added.slice(0,60),removed:removed.slice(0,60-Math.min(60,added.length)),date,dayName:RC.DAYS[RC.dayIdx(date)],what:String(what).slice(0,200),every:!!every,term:TERM.id,createdByPid:MYPID,createdAt:FV().serverTimestamp(),...stamp()});return added.length+removed.length}
+  catch(e){console.warn("tell",e);return 0}
+}
+$("dWeek").onclick=async()=>{const s=ED.s,was=RC.on(s,WEEKS[RC.weekId(TERM.id,MON)]).people;
   await saveTimes();
   await weekRef(MON).set({term:TERM.id,monday:MON,changes:{[s.id]:{people:[...ED.sel],text:$("dNote").value.trim()||null}},...stamp()},{merge:true});
-  $("dlg").close();toast("Changed for this week")};
+  const told=await tellShift([...ED.sel].filter(p=>!was.includes(p)),was.filter(p=>!ED.sel.has(p)),RC.addDays(MON,s.day),slotTxt({...s,start:$("dStart").value||s.start,end:$("dEnd").value||s.end}),false);
+  $("dlg").close();toast("Changed for this week"+(told?". They've been told.":""))};
 $("dReset").onclick=async()=>{await weekRef(MON).update(new firebase.firestore.FieldPath("changes",ED.s.id),FV().delete(),"updatedBy",UID,"updatedAt",FV().serverTimestamp());$("dlg").close();toast("Back to the usual")};
 // "From this week on": the usual people change from this week; earlier weeks keep who actually worked them
-$("dUsual").onclick=async()=>{await saveTimes();await makeUsual([{s:ED.s,people:[...ED.sel],text:$("dNote").value.trim()||null}],MON);$("dlg").close();toast("Changed from this week on")};
+$("dUsual").onclick=async()=>{const s=ED.s,was=s.usual||[];await saveTimes();await makeUsual([{s,people:[...ED.sel],text:$("dNote").value.trim()||null}],MON);
+  const told=await tellShift([...ED.sel].filter(p=>!was.includes(p)),was.filter(p=>!ED.sel.has(p)),RC.addDays(MON,s.day),slotTxt({...s,start:$("dStart").value||s.start,end:$("dEnd").value||s.end}),true);
+  $("dlg").close();toast("Changed from this week on"+(told?". They've been told.":""))};
 async function makeUsual(items,from){
   const b=db.batch(),perWeek={};
   items.forEach(({s,people,text})=>{

@@ -56,6 +56,11 @@ service cloud.firestore {
         allow read, delete: if tMe(pid);
         allow create, update: if tMe(pid) && request.resource.data.token is string && request.resource.data.token.size() < 400;
       }
+      // in-app alerts (written by the server); the person can only mark them read
+      match /alerts/{a} {
+        allow read: if tMe(pid);
+        allow update: if tMe(pid) && tOnly(['read']) && request.resource.data.read == true;
+      }
     }
     match /leave/{id} {
       allow read: if tManager() || (tSignedIn() && resource.data.personId == request.auth.token.pid);
@@ -121,6 +126,15 @@ service cloud.firestore {
     match /patterns/{id} { allow read: if tSignedIn(); allow write: if tStamped() && tManager(); }
     match /allowances/{id} { allow read: if tSignedIn(); allow write: if tStamped() && tManager(); }
     match /hrConfig/{id} { allow read: if tManager(); allow write: if tStamped() && tOwner(); }
+    // Messages page: sent by the server (teamMessage), read by managers
+    match /messages/{id} { allow read: if tManager(); allow write: if false; }
+    // Rota: "tell them" notices when a manager puts someone on or takes them off a shift (shiftNotify sends them)
+    match /shiftNotices/{id} {
+      allow read: if tManager();
+      allow create: if tManager() && tStamped()
+        && request.resource.data.added is list && request.resource.data.removed is list
+        && request.resource.data.added.size() + request.resource.data.removed.size() <= 60;
+    }
     match /audit/{id} { allow read: if tOwner(); allow write: if false; }
     match /authCodes/{id} { allow read, write: if false; }
     // ============================================================

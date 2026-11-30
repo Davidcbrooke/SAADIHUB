@@ -22,7 +22,7 @@ Copy-Item "$src\functions\index.js", "$src\functions\package.json" "$dst\functio
 if (Test-Path "$src\functions\package-lock.json") { Copy-Item "$src\functions\package-lock.json" "$dst\functions" -Force }
 @'
 {
-  "hosting": { "public": "site", "ignore": ["**/.*"], "headers": [ { "source": "**", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] } ] },
+  "hosting": { "public": "site", "ignore": ["**/.*"], "redirects": [ { "source": "/", "destination": "/people.html", "type": 302 }, { "source": "/index.html", "destination": "/people.html", "type": 302 } ], "headers": [ { "source": "**", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] } ] },
   "firestore": { "rules": "firestore.rules" },
   "functions": [ { "source": "functions", "codebase": "team", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "*.log", "test"] } ]
 }

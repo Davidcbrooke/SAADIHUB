@@ -118,7 +118,8 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
       <div class="small muted" id="countLine" style="margin-top:8px"></div>
       <div class="plist" id="ppl"></div>
       <p class="small muted" style="margin-top:14px">Holiday requests, who's off and sickness are on <a href="timeoff.html">Time off</a>. Pay rates: <a href="staffing.html">pay scale (Wages)</a>.</p>
-      <div id="syncPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b class="small">Copy from Breathe</b> <span class="small muted" id="syncLine">–</span> <button type="button" id="bSync">Copy from Breathe now</button></div>
+      <div id="syncPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b class="small">Copy from Breathe</b> <span class="small muted" id="syncLine">–</span> <button type="button" id="bSync">Copy from Breathe now</button>
+        <div class="small" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Stop copying from Breathe on <input type="date" id="bStopIn" style="width:auto"> <button type="button" id="bStopSave">Save date</button> <span class="muted">From that day SAADI Team is the only record. What's already copied stays.</span></div></div>
     </section>
 
     <form id="pForm" onsubmit="return false" hidden>
@@ -142,8 +143,9 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
             <div class="g3"><label class="f">Job title <input id="pJob" list="jobList" placeholder="e.g. Coach"></label><label class="f">Department <input id="pDept" list="deptList" placeholder="e.g. Coach"></label><label class="f">Start date * <input type="date" id="pStart" required></label></div>
             <datalist id="jobList"></datalist><datalist id="deptList"></datalist>
             <div class="g3" style="margin-top:10px"><label class="f">Contract <select id="pWeeks"><option value="">Not set</option><option value="40">Term time (40 weeks)</option><option value="52">All year (52 weeks)</option></select></label><label class="f">Pay <select id="pSal"><option value="">Hourly</option><option value="1">Salaried</option></select></label><label class="f">Band <select id="pBand"></select></label></div>
+            <div class="g2" style="margin-top:10px"><label class="f" id="pLeaveWrap">Leaving date <span class="muted" style="font-weight:400">(blank if they're staying; their sign-in stops the day after)</span><input type="date" id="pLeave"></label></div>
             <div class="g2" style="margin-top:10px"><label class="f" id="pRoleWrap">Access <select id="pRole"><option value="staff">Staff: their own shifts, holiday, sickness</option><option value="manager">Manager: rota, people, time off</option><option value="owner">Owner: everything</option></select></label></div>
-            <p class="small muted" id="pBreathe" hidden style="margin:8px 0 0">Name, work email, job, department and start date come from Breathe every night until we switch over, so change those in Breathe for now.</p>
+            <p class="small muted" id="pBreathe" hidden style="margin:8px 0 0">Copied from Breathe. Anything you change here is kept: the nightly Breathe copy (until <span class="bStop"></span>) won't overwrite it. To change their work email (their sign-in), ask Dave.</p>
           </section>
           <section class="panel psec pd" id="sWork"><h3>Working days and classes</h3>
             <div id="pDays"></div>
@@ -153,6 +155,9 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
           </section>
           <section class="panel psec pd" id="sHol"><h3>Holiday and absence</h3>
             <div id="pHol" class="small"></div>
+            <div class="g3" style="margin-top:10px;align-items:end"><label class="f">Holiday allowance this year <input type="number" id="hAmt" min="0" max="2000" step="0.25" placeholder="from Breathe"></label>
+              <label class="f">In <select id="hUnits"><option value="hours">hours</option><option value="days">days</option></select></label>
+              <span class="small muted" id="hFrom"></span></div>
             <div id="pHist" style="margin-top:10px"></div>
             <div id="pAddOff" style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px">
               <b class="small">Record time off or sickness</b> <span class="small muted">(e.g. they rang in)</span>
@@ -179,7 +184,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="rota-core.js?v=3"></script>
+<script src="rota-core.js?v=4"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -225,9 +230,10 @@ function start(){
   db.collection("allowances").get().then(s=>{s.docs.forEach(d=>ALLOW[d.id]=d.data());renderPeople()});
   db.collection("leave").where("start",">=",YEAR0).onSnapshot(s=>{YLEAVE=s.docs.map(d=>({id:d.id,...d.data()}));renderPeople()});
   loadUsual();
-  if(ROLE==="owner")db.doc("hrConfig/breatheSync").onSnapshot(d=>{const x=d.data();$("syncLine").textContent=x&&x.lastRun?`last ${x.lastRun.toDate().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}, every night at 2:30am while Breathe is in use.`:"not copied yet."});
+  db.doc("hrConfig/breathe").onSnapshot(d=>{BCFG=d.data()||{};const st=BCFG.stopOn||RC.BREATHE_STOP;$("bStopIn").value=st;document.querySelectorAll(".bStop").forEach(x=>x.textContent=fmt(st,{day:"numeric",month:"long",year:"numeric"}))},()=>{});
+  if(ROLE==="owner")db.doc("hrConfig/breatheSync").onSnapshot(d=>{const x=d.data();$("syncLine").textContent=x&&x.lastRun?(RC.breatheOff(BCFG,TODAY)?"stopped: SAADI Team is the record now. ":"")+`last ${x.lastRun.toDate().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`+(RC.breatheOff(BCFG,TODAY)?".":`, every night at 2:30am until ${fmt(BCFG.stopOn||RC.BREATHE_STOP,{day:"numeric",month:"short",year:"numeric"})}.`):"not copied yet."});
 }
-let ALLOW={},YLEAVE=[],USUAL={hrs:{},groups:{}};
+let ALLOW={},YLEAVE=[],USUAL={hrs:{},groups:{}},BCFG={};
 const YEAR0=TODAY.slice(0,4)+"-01-01";
 // the usual week on the current (or next) term's rota: hours and groups per person
 async function loadUsual(){
@@ -241,7 +247,7 @@ async function loadUsual(){
 }
 // holiday this year in the person's allowance units (Breathe allowances are mostly in hours)
 function holidayOf(pid){
-  const p=PEOPLE[pid]||{},al=ALLOW[p.allowanceId],units=(al&&al.units)||"days";
+  const p=PEOPLE[pid]||{},al=RC.allowOf(p,ALLOW),units=(al&&al.units)||"days";
   const mine=YLEAVE.filter(l=>l.personId===pid&&l.type==="holiday"&&l.start.slice(0,4)===TODAY.slice(0,4));
   const used=mine.filter(l=>l.status==="approved"&&l.start<=TODAY).reduce((t,l)=>t+(+l.deducted||0),0);
   const booked=mine.filter(l=>l.status==="approved"&&l.start>TODAY).reduce((t,l)=>t+(+l.deducted||0),0);
@@ -251,19 +257,18 @@ function holidayOf(pid){
 // how much a holiday request takes off: hours (their Breathe pattern's hours that day, else their usual rota hours) or days
 const DAYK2=["sun","mon","tue","wed","thu","fri","sat"];
 function deductFor(l){
-  const p=PEOPLE[l.personId]||{},al=ALLOW[p.allowanceId],pat=PATTERNS[p.patternId];
+  const p=PEOPLE[l.personId]||{},al=RC.allowOf(p,ALLOW),pat=RC.patternOf(p,PATTERNS);
   if(!al||al.units!=="hours")return workDays(l.personId,l.start,l.end||l.start);
   let h=0;for(let d=new Date(l.start+"T12:00:00");iso(d)<=(l.end||l.start);d.setDate(d.getDate()+1)){
     const k=DAYK2[d.getDay()],pd=pat&&pat.days&&pat.days[k];
-    if(pd&&pd.on&&pd.hours)h+=+pd.hours;
-    else if(!pat&&p.workDays&&p.workDays[(d.getDay()+6)%7]){const w=p.workDays[(d.getDay()+6)%7];if(w.start&&w.end)h+=(RC.mins(w.end)-RC.mins(w.start))/60}}
-  if(l.halfStart)h-=0;return Math.round(h*100)/100;
+    if(pd&&pd.on&&pd.hours)h+=+pd.hours}
+  return Math.round(h*100)/100;
 }
 const name=pid=>{const p=PEOPLE[pid];return p?(p.knownAs||p.firstName||"")+" "+(p.lastName||""):"Unknown"};
 
 /* working days in a range, using the person's working pattern (falls back to Mon–Fri) */
 function workDays(pid,a,b){
-  const p=PEOPLE[pid]||{}, pat=PATTERNS[p.patternId], K=["sun","mon","tue","wed","thu","fri","sat"];
+  const p=PEOPLE[pid]||{}, pat=RC.patternOf(p,PATTERNS), K=["sun","mon","tue","wed","thu","fri","sat"];
   let n=0;for(let d=new Date(a+"T12:00:00");iso(d)<=b;d.setDate(d.getDate()+1)){const k=K[d.getDay()];n+=pat&&pat.days?(pat.days[k]&&pat.days[k].on?1:0):(d.getDay()%6?1:0)}
   return n;
 }
@@ -303,30 +308,35 @@ async function openPerson(pid){
   $("pSub").textContent=p?`${p.jobTitle||""}${p.joinDate?" · started "+fmt(p.joinDate,{day:"numeric",month:"long",year:"numeric"}):""}`:"Add them here and they can sign in to SAADI Team straight away.";
   const set=(id,v)=>$(id).value=v||"";
   set("pFirst",p&&p.firstName);set("pLast",p&&p.lastName);set("pKnown",p&&p.knownAs);set("pEmail",p&&p.email);set("pJob",p&&p.jobTitle);set("pDept",p&&p.department);set("pStart",p?p.joinDate:TODAY);
-  ["pFirst","pLast","pKnown","pEmail","pJob","pDept","pStart"].forEach(id=>$(id).disabled=fromBreathe||(!!p&&id==="pEmail"));$("pBreathe").hidden=!fromBreathe;
+  ["pFirst","pLast","pKnown","pEmail","pJob","pDept","pStart"].forEach(id=>$(id).disabled=!!p&&id==="pEmail");$("pBreathe").hidden=!fromBreathe;
+  $("pLeave").value=(p&&p.leavingDate)||"";$("pLeaveWrap").hidden=!p||ROLE!=="owner";
+  {const bal=p&&ALLOW[p.allowanceId],hub=p&&p.holiday&&p.holiday.amount!=null;
+   $("hAmt").value=hub?p.holiday.amount:"";$("hUnits").value=(hub&&p.holiday.units)||(bal&&bal.units==="days"?"days":"hours");
+   $("hAmt").placeholder=bal&&bal.amount!=null?`${bal.amount} (Breathe)`:"not set";
+   $("hFrom").textContent=hub?"Set in the Hub."+(bal?` Breathe has ${bal.amount} ${bal.units||""}.`:""):bal?`Using Breathe's ${bal.amount} ${bal.units||""} (${bal.name||""}). Type a figure to set it here instead.`:"Not set anywhere yet: type their allowance."}
   $("pBand").innerHTML=`<option value="">No band (not on the coaching scale)</option>`+RC.BANDS.map((b,i)=>`<option value="${i}">${RC.bandLetter(i)}: ${esc(b)}</option>`).join("");
   $("pBand").value=p&&hasB(p.band)?String(p.band):"";
   $("pWeeks").value=p&&p.contractWeeks?String(p.contractWeeks):"";$("pSal").value=p&&p.salaried?"1":"";
   if(p){const H=holidayOf(pid),hw=USUAL.hrs[pid];
-    $("pHol").innerHTML=(H.al?`<b>Allowance ${H.al.amount}${H.u}</b> (${esc(H.al.name||"")}) · used ${Math.round(H.used*100)/100}${H.u} · booked ahead ${Math.round(H.booked*100)/100}${H.u} · <b class="${H.left<0?"bad":""}">${Math.round(H.left*100)/100}${H.u} left</b>${H.waiting?` · ${H.waiting} waiting for approval`:""}`:"No holiday allowance set in Breathe.")+
+    $("pHol").innerHTML=(H.al?`<b>Allowance ${H.al.amount}${H.u}</b> (${esc(H.al.name||"")}) · used ${Math.round(H.used*100)/100}${H.u} · booked ahead ${Math.round(H.booked*100)/100}${H.u} · <b class="${H.left<0?"bad":""}">${Math.round(H.left*100)/100}${H.u} left</b>${H.waiting?` · ${H.waiting} waiting for approval`:""}`:"No holiday allowance set yet: add it below.")+
       `<div class="muted" style="margin-top:4px">${hw?`Usual week on the rota: ${RC.hours(hw)}. `:""}Guide: all-year staff get 5.6 weeks of their usual hours a year${hw?` (about ${Math.round(5.6*hw/60)}h)`:""}; term-time and irregular-hours staff build up 12.07% of the hours they work. Check with payroll before changing an allowance.</div>`}
-  else $("pHol").innerHTML='<span class="muted">Set in Breathe for now (until the switch-over).</span>';
+  else $("pHol").innerHTML="";
   $("pAddOff").hidden=!p;$("oFrom").value=TODAY;$("oTo").value="";$("oNote").value="";$("oMsg").textContent="";
   $("pRole").value=p?p.role||"staff":"staff";$("pRoleWrap").hidden=ROLE!=="owner";
   $("pWelcomeWrap").hidden=!!p;if(p)$("pSendDoc").href="documents.html?send="+encodeURIComponent(pid);$("pWelcome").checked=true;$("pMsg").textContent="";
   $("jobList").innerHTML=[...new Set(Object.values(PEOPLE).map(x=>x.jobTitle).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join("");
   $("deptList").innerHTML=[...new Set(Object.values(PEOPLE).map(x=>x.department).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join("");
   ["pDob","pPEmail","pAddr","pMob","pEmName","pEmPhone"].forEach(id=>$(id).value="");
-  // working days: saved ones, else the days in their Breathe working pattern (it has hours but no times)
+  // working days: saved ones (their usual hours for holiday and payroll), else the days in their Breathe working pattern (hours, no times)
   const wd=(p&&p.workDays)||null,pat=p&&PATTERNS[p.patternId];
   const patOn=i=>!!(pat&&pat.days&&pat.days[DAYK[i]]&&pat.days[DAYK[i]].on);
   $("pDays").innerHTML=`<div class="wd h"><span>Day</span><span>From</span><span>To</span><span></span></div>`+RC.DAYS.map((d,i)=>{const w=wd?wd[i]:(patOn(i)?{}:null);
     const ph=pat&&pat.days&&pat.days[DAYK[i]]&&pat.days[DAYK[i]].hours;
-    return `<div class="wd"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-wd="${i}" ${w?"checked":""}> ${d}</label><input type="time" data-wa="${i}" value="${(w&&w.start)||""}" step="300"><input type="time" data-wb="${i}" value="${(w&&w.end)||""}" step="300"><span class="small muted">${ph?`Breathe pattern: ${ph}h`:""}</span></div>`}).join("");
+    return `<div class="wd"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-wd="${i}" ${w?"checked":""}> ${d}</label><input type="time" data-wa="${i}" value="${(w&&w.start)||""}" step="300"><input type="time" data-wb="${i}" value="${(w&&w.end)||""}" step="300"><span class="small muted">${ph?`Breathe had ${ph}h`:""}</span></div>`}).join("");
   $("pSlots").innerHTML='<p class="muted small" style="padding:8px 10px">Loading the rota…</p>';
   showRecord(pid);
   if(pid){const d=await db.doc(`people/${pid}/private/personal`).get();const x=d.data()||{};
-    set("pDob",x.dob);set("pPEmail",x.personalEmail);set("pAddr",x.address);set("pMob",x.personalMobile);set("pEmName",x.emergencyName);set("pEmPhone",x.emergencyPhone)}
+    PE.priv=x;set("pDob",x.dob);set("pPEmail",x.personalEmail);set("pAddr",x.address);set("pMob",x.personalMobile);set("pEmName",x.emergencyName);set("pEmPhone",x.emergencyPhone)}
   await termsList();await loadTermFor();renderSlots();
   if(pid){loadHistory(pid);loadDocs(pid)}
 }
@@ -408,11 +418,22 @@ $("pSave").onclick=async()=>{
   $("pSave").disabled=true;$("pMsg").textContent="Saving…";
   try{
     const pid=PE.pid||("n"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
-    const base={band:$("pBand").value===""?null:+$("pBand").value,contractWeeks:$("pWeeks").value===""?null:+$("pWeeks").value,salaried:$("pSal").value==="1",workDays:wd,updatedBy:UID,updatedAt:FV()};
+    const amt=$("hAmt").value.trim();if(amt!==""&&!(+amt>=0))throw new Error("the holiday allowance must be a number");
+    const base={band:$("pBand").value===""?null:+$("pBand").value,contractWeeks:$("pWeeks").value===""?null:+$("pWeeks").value,salaried:$("pSal").value==="1",workDays:wd,
+      holiday:amt===""?null:{amount:+amt,units:$("hUnits").value},updatedBy:UID,updatedAt:FV()};
     if(isNew)await db.doc("people/"+pid).set({...base,firstName:g("pFirst"),lastName:g("pLast"),knownAs:g("pKnown")||null,email:g("pEmail"),emailLower:email,
       jobTitle:g("pJob")||null,department:g("pDept")||null,joinDate:g("pStart"),status:"current",role:ROLE==="owner"?$("pRole").value:"staff",
       source:"team",welcome:$("pWelcome").checked,createdAt:FV()});
-    else{const upd={...base};if(PE.p.source==="team")Object.assign(upd,{firstName:g("pFirst"),lastName:g("pLast"),knownAs:g("pKnown")||null,jobTitle:g("pJob")||null,department:g("pDept")||null,joinDate:g("pStart")});
+    else{const upd={...base},mine=[];
+      if(!g("pFirst")||!g("pLast"))throw new Error("first and last name can't be blank");
+      // details are edited here now; anything changed is marked as the Hub's, so the nightly Breathe copy leaves it alone
+      const det={firstName:g("pFirst"),lastName:g("pLast"),knownAs:g("pKnown")||null,jobTitle:g("pJob")||null,department:g("pDept")||null,joinDate:g("pStart")||null};
+      Object.entries(det).forEach(([k,v])=>{if((PE.p[k]||null)!==v){upd[k]=v;mine.push(k)}});
+      const pv=PE.priv||{},pn={dob:g("pDob")||null,personalEmail:g("pPEmail")||null,address:g("pAddr")||null,personalMobile:g("pMob")||null};
+      Object.entries(pn).forEach(([k,v])=>{if((pv[k]||null)!==v)mine.push(k)});
+      if(ROLE==="owner"){const lv=g("pLeave")||null;if((PE.p.leavingDate||null)!==lv){upd.leavingDate=lv;upd.status=!lv?"current":lv<TODAY?"leaver":"leaving";mine.push("leavingDate","status")}}
+      if(upd.status==="leaver"&&!confirm(`${name(pid).trim()}'s leaving date has passed, so they come off the list and can't sign in any more. Carry on?`)){$("pSave").disabled=false;$("pMsg").textContent="";return}
+      if(mine.length&&PE.p.source==="breathe")upd.hubOwned=firebase.firestore.FieldValue.arrayUnion(...mine);
       await db.doc("people/"+pid).update(upd)}
     await db.doc(`people/${pid}/private/personal`).set({personId:pid,dob:g("pDob")||null,personalEmail:g("pPEmail")||null,address:g("pAddr")||null,personalMobile:g("pMob")||null,
       emergencyName:g("pEmName")||null,emergencyPhone:g("pEmPhone")||null,updatedBy:UID,updatedAt:FV()},{merge:true});
@@ -438,6 +459,8 @@ async function saveRota(pid){
   RS=null;return add.length+rem.length;
 }
 
+$("bStopSave").onclick=async()=>{const v=$("bStopIn").value;if(!v)return toast("Pick a date");
+  try{await db.doc("hrConfig/breathe").set({stopOn:v,updatedBy:UID,updatedAt:FV()},{merge:true});toast(`Breathe copying stops on ${fmt(v,{day:"numeric",month:"long",year:"numeric"})}`)}catch(e){toast("Couldn't save: "+e.message)}};
 $("bSync").onclick=async()=>{$("bSync").disabled=true;$("bSync").textContent="Copying… (a few minutes)";
   try{const r=await fn.httpsCallable("breatheSyncNow",{timeout:1800000})();toast(`Copied: ${r.data.changed} changes`)}catch(err){toast(err.message)}
   $("bSync").disabled=false;$("bSync").textContent="Copy from Breathe now"};

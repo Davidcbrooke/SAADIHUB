@@ -84,5 +84,34 @@ RC.load = async (db, tid) => {
   const weeks = {}; w.docs.forEach(d => weeks[d.id] = { id: d.id, ...d.data() });
   return { slots: s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.day - b.day || a.order - b.order), weeks };
 };
+/* ---------- going independent of Breathe ----------
+ * Whatever is set in the Hub wins; Breathe's copy is only the fallback (and stays in the database after Breathe is switched off).
+ * Holiday allowance: people/{pid}.holiday {amount, units:"hours"|"days"} else allowances/<allowanceId> (from Breathe).
+ * Working pattern:   people/{pid}.workDays {0..6 (Mon..Sun): {start,end}} else patterns/<patternId> (from Breathe).
+ *                    A working day with no times takes that day's hours from the Breathe pattern, if there is one. */
+RC.allowOf = (p, ALLOW) => {
+  if (p && p.holiday && p.holiday.amount != null && p.holiday.amount !== "") return { name: "Set in the Hub", amount: +p.holiday.amount, units: p.holiday.units === "days" ? "days" : "hours", hub: true };
+  return (p && ALLOW && ALLOW[p.allowanceId]) || null;
+};
+RC.patternOf = (p, PATTERNS) => {
+  const bp = (p && PATTERNS && PATTERNS[p.patternId]) || null;
+  const wd = p && p.workDays;
+  if (!wd || !Object.keys(wd).length) return bp;
+  const K = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], days = {};
+  let total = 0, known = false;
+  K.forEach((k, i) => {
+    const w = wd[i] || wd[String(i)];
+    if (!w) { days[k] = { on: false, hours: null }; return; }
+    let h = w.start && w.end && w.end > w.start ? (RC.mins(w.end) - RC.mins(w.start)) / 60 : null;
+    if (h == null && bp && bp.days && bp.days[k] && bp.days[k].hours) h = +bp.days[k].hours;
+    if (h != null) { total += h; known = true; }
+    days[k] = { on: true, hours: h };
+  });
+  return { name: "Set in the Hub", days, totalHours: known ? Math.round(total * 100) / 100 : null, hub: true };
+};
+/* the day Breathe stops being copied in (hrConfig/breathe.stopOn); the Hub is the only record from then */
+RC.BREATHE_STOP = "2027-01-02";
+RC.breatheOff = (cfg, today) => (today || RC.iso(new Date())) >= ((cfg && cfg.stopOn) || RC.BREATHE_STOP);
+
 window.RC = RC;
 })();

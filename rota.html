@@ -126,7 +126,7 @@ tr.needs td{background:#fff7f8}tr.needs td.nm{color:#7d0b1c}
             <button type="button" id="bMakeUsual" title="This week's changes become the usual people for the rest of term">Make this week the usual</button>
             <button type="button" id="bCloseDay"></button>
           </div>
-          <p class="small muted">Blue dot = different from the usual this week. Red = on holiday or off sick. Amber = a name that isn't matched to anyone in Breathe.</p>
+          <p class="small muted">Blue dot = different from the usual this week. Red = on holiday or off sick. Amber = a name that isn't matched to anyone in People.</p>
         </section>
         <section class="panel" id="hoursPanel"><h2 style="margin-top:0">Hours this week</h2><div id="hours"></div></section>
       </div>
@@ -196,7 +196,7 @@ tr.needs td{background:#fff7f8}tr.needs td.nm{color:#7d0b1c}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="team-auth.js?v=4"></script>
-<script src="rota-core.js?v=3"></script>
+<script src="rota-core.js?v=4"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -272,7 +272,7 @@ function render(){
       if(g!==last){if(last)html+="</div>";last=g;html+=`<div class="grp"><h3 style="border-left-color:${esc(s.colour||"var(--line)")}">${esc(s.cls)} <small>${esc(s.session)}${s.termly?" · "+esc(s.termly)+" children":""}</small></h3>`}
       const on=RC.on(s,week);
       const chips=on.people.map(p=>{const o=offWhy(p,date);return `<span class="chip ${o?"off":""}" title="${esc(fullNm(p))}${o?" – "+o:""}">${esc(nm(p))}${o?" · "+o:""}</span>`});
-      const unknown=on.text&&!on.people.length&&on.text.trim()?`<span class="chip unk" title="Not matched to anyone in Breathe">${esc(on.text)}</span>`:"";
+      const unknown=on.text&&!on.people.length&&on.text.trim()?`<span class="chip unk" title="Not matched to anyone in People">${esc(on.text)}</span>`:"";
       const empty=!on.people.length&&!unknown&&/lead|warm up$|^coach|open|morning|afternoon|evening/i.test(s.role)?'<span class="chip empty">nobody</span>':"";
       const extra=on.people.length&&on.text&&/\d|from|until|till|@|\(/i.test(on.text)?`<span class="note">${esc(on.text)}</span>`:"";
       html+=`<div class="slot ${on.changed?"changed":""}"><div>${esc(s.role)}${on.changed?'<span class="dot" title="Different this week"></span>':""}</div>
@@ -291,10 +291,10 @@ function render(){
   // hours
   const tot=RC.weekHours(TERM,SLOTS,week,MON);
   const ids=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);
-  $("hours").innerHTML=`<table class="hrs">${ids.map(p=>{const pat=PATTERNS[(PEOPLE[p]||{}).patternId],c=pat&&pat.totalHours?pat.totalHours*60:null;
-    const flag=c&&Math.abs(tot[p]-c)>60?`<span class="warn" title="Working pattern in Breathe: ${RC.hours(c)}">≠ ${RC.hours(c)}</span>`:"";
+  $("hours").innerHTML=`<table class="hrs">${ids.map(p=>{const pat=RC.patternOf(PEOPLE[p]||{},PATTERNS),c=pat&&pat.totalHours?pat.totalHours*60:null;
+    const flag=c&&Math.abs(tot[p]-c)>60?`<span class="warn" title="Usual working hours: ${RC.hours(c)}">≠ ${RC.hours(c)}</span>`:"";
     return `<tr><td>${esc(fullNm(p))}</td><td class="n"><b>${RC.hours(tot[p])}</b></td><td class="n small">${flag}</td></tr>`}).join("")}</table>
-    <p class="small muted">${ids.length} people · ${RC.hours(Object.values(tot).reduce((a,b)=>a+b,0))} in total. "≠" = different from their working pattern in Breathe.</p>`;
+    <p class="small muted">${ids.length} people · ${RC.hours(Object.values(tot).reduce((a,b)=>a+b,0))} in total. "≠" = different from their usual working hours (People › Working days).</p>`;
 }
 document.addEventListener("click",e=>{
   const d=e.target.closest("[data-day]");if(d){DAY=+d.dataset.day;render()}
@@ -333,8 +333,8 @@ function renderCal(week){
     const done=filled.filter(o=>o.date===d).map(o=>`<div class="sh filled" title="${esc(o.items.map(x=>x.cls).join(", "))}"><b>${RC.nice(o.start)}–${RC.nice(o.end)}</b><small>✓ ${esc(nm(o.filledBy))} covering</small></div>`).join("");
     return `<td>${here}${done}</td>`}).join("")}</tr>`;
   const tot=RC.weekHours(TERM,SLOTS,week,MON);
-  const rows=[...pids].filter(p=>PEOPLE[p]).sort((a,b)=>fullNm(a).localeCompare(fullNm(b))).map(p=>{const pp=PEOPLE[p],pat=PATTERNS[pp.patternId],c=pat&&pat.totalHours?pat.totalHours*60:null;
-    const flag=c&&Math.abs((tot[p]||0)-c)>60?` <span class="warn" title="Working pattern in Breathe: ${RC.hours(c)}">≠ ${RC.hours(c)}</span>`:"";
+  const rows=[...pids].filter(p=>PEOPLE[p]).sort((a,b)=>fullNm(a).localeCompare(fullNm(b))).map(p=>{const pp=PEOPLE[p],pat=RC.patternOf(pp,PATTERNS),c=pat&&pat.totalHours?pat.totalHours*60:null;
+    const flag=c&&Math.abs((tot[p]||0)-c)>60?` <span class="warn" title="Usual working hours: ${RC.hours(c)}">≠ ${RC.hours(c)}</span>`:"";
     return `<tr><td class="nm">${esc(fullNm(p))}${RC.bandLetter(pp.band)?`<span class="bt" title="${esc(RC.bandName(pp.band))}">${RC.bandLetter(pp.band)}</span>`:""}<small>${RC.hours(tot[p]||0)}${flag}</small></td>${dates.map((d,i)=>{
       const off=offWhy(p,d),bl=sh[p].filter(b=>b.date===d);
       return `<td class="add ${RC.closed(week,i)?"shut":""}" data-addto="${p}|${d}" title="Click to add a shift for ${esc(fullNm(p))}">${bl.map(b=>blockHtml(p,b,off)).join("")}${off&&!bl.length?`<div class="lv ${off==="off sick"?"sick":""}">${esc(off)}</div>`:""}</td>`}).join("")}</tr>`}).join("");

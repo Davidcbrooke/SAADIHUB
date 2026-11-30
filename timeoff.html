@@ -84,7 +84,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:60
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="team-auth.js?v=4"></script>
-<script src="rota-core.js?v=3"></script>
+<script src="rota-core.js?v=4"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -108,16 +108,15 @@ TeamAuth.start({need:["manager","owner"],onReady:x=>{db=x.db;UID=x.uid;
   $("oFrom").value=TODAY;
 }});
 
-/* working days in a range (their Breathe pattern, else Mon–Fri) and what a holiday takes off (hours if their allowance is in hours) */
+/* working days in a range (their pattern: Hub working days, else Breathe's, else Mon–Fri) and what a holiday takes off (hours if their allowance is in hours) */
 const K=["sun","mon","tue","wed","thu","fri","sat"];
-function workDays(pid,a,b){const p=PEOPLE[pid]||{},pat=PATTERNS[p.patternId];let n=0;
+function workDays(pid,a,b){const p=PEOPLE[pid]||{},pat=RC.patternOf(p,PATTERNS);let n=0;
   for(let d=a;d<=b;d=RC.addDays(d,1)){const k=K[new Date(d+"T12:00").getDay()];n+=pat&&pat.days?(pat.days[k]&&pat.days[k].on?1:0):(new Date(d+"T12:00").getDay()%6?1:0)}return n}
 function deductFor(l){
-  const p=PEOPLE[l.personId]||{},al=ALLOW[p.allowanceId],pat=PATTERNS[p.patternId];
+  const p=PEOPLE[l.personId]||{},al=RC.allowOf(p,ALLOW),pat=RC.patternOf(p,PATTERNS);
   if(!al||al.units!=="hours")return workDays(l.personId,l.start,l.end||l.start);
   let h=0;for(let d=l.start;d<=(l.end||l.start);d=RC.addDays(d,1)){const dw=new Date(d+"T12:00").getDay(),pd=pat&&pat.days&&pat.days[K[dw]];
-    if(pd&&pd.on&&pd.hours)h+=+pd.hours;
-    else if(!pat&&p.workDays&&p.workDays[(dw+6)%7]){const w=p.workDays[(dw+6)%7];if(w.start&&w.end)h+=(RC.mins(w.end)-RC.mins(w.start))/60}}
+    if(pd&&pd.on&&pd.hours)h+=+pd.hours}
   return Math.round(h*100)/100;
 }
 function render(){

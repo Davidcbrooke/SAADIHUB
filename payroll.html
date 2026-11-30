@@ -59,7 +59,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
         <button type="button" id="bShifts">⬇ Every shift (CSV)</button>
         <button type="button" class="go" id="bLock">Mark as sent to payroll</button>
       </div>
-      <p class="small muted" style="margin:10px 0 0">Hours worked come from the rota (after every change and cover), less any day they were on holiday, on leave or off sick. Holiday is what Breathe deducted, split across months, checked against their allowance. Sickness lists the days they were due to work, for SSP. QuickBooks Advanced Payroll applies the pay rates and works out SSP.</p>
+      <p class="small muted" style="margin:10px 0 0">Hours worked come from the rota (after every change and cover), less any day they were on holiday, on leave or off sick. Holiday is what was deducted, split across months, checked against their allowance. Sickness lists the days they were due to work, for SSP. QuickBooks Advanced Payroll applies the pay rates and works out SSP.</p>
       <div id="lockLine" style="margin-top:10px"></div>
     </div>
 
@@ -107,7 +107,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="team-auth.js?v=4"></script>
-<script src="rota-core.js?v=3"></script>
+<script src="rota-core.js?v=4"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -158,7 +158,7 @@ async function go(){
 
 /* ---------- the sums ---------- */
 const DAYK=["sun","mon","tue","wed","thu","fri","sat"];
-function patternDay(p,iso){const pat=PATTERNS[p.patternId];if(!pat||!pat.days)return null;const k=DAYK[new Date(iso+"T12:00").getDay()];return !!(pat.days[k]&&pat.days[k].on)}
+function patternDay(p,iso){const pat=RC.patternOf(p,PATTERNS);if(!pat||!pat.days)return null;const k=DAYK[new Date(iso+"T12:00").getDay()];return !!(pat.days[k]&&pat.days[k].on)}
 function leaveOn(pid,iso){return LEAVE.find(l=>l.personId===pid&&l.status==="approved"&&l.start<=iso&&(l.end||l.start)>=iso)}
 function sickOn(pid,iso){return SICK.find(s=>s.personId===pid&&s.start<=iso&&((s.end||(s.status==="open"?"9999":s.start))>=iso))}
 // working days of a leave request (their pattern, else every day), so a request's deducted amount can be split across months
@@ -176,13 +176,13 @@ function calc(){
       return {d,rot,kind,half,worked:sk?0:lv?(half?rot/2:0):rot}});
     const rotMins=days.reduce((t,x)=>t+x.rot,0),workMins=days.reduce((t,x)=>t+x.worked,0);
     // holiday / other leave: Breathe's deducted amount, shared over the request's working days, counting the ones in this period
-    const units=(ALLOW[p.allowanceId]||{}).units||"hours";
+    const units=(RC.allowOf(p,ALLOW)||{}).units||"hours";
     let hol=0,oth=0;
     LEAVE.filter(l=>l.personId===p.id&&l.status==="approved"&&l.start<=P.end&&(l.end||l.start)>=P.start).forEach(l=>{
       const ld=leaveDays(l,p),inP=ld.filter(d=>d>=P.start&&d<=P.end).length,share=l.deducted!=null&&ld.length?l.deducted*inP/ld.length:0;
       if(l.type==="holiday")hol+=share;else oth+=share});
     // holiday year so far (to the end of this period) against their allowance
-    const HY=holidayYear(P.end),al=ALLOW[p.allowanceId];
+    const HY=holidayYear(P.end),al=RC.allowOf(p,ALLOW);
     const used=LEAVE.filter(l=>l.personId===p.id&&l.type==="holiday"&&l.status==="approved"&&l.start>=HY.start&&l.start<=HY.end).reduce((t,l)=>t+(+l.deducted||0),0);
     const left=al&&al.amount!=null?al.amount-used:null;
     const sickDays=days.filter(x=>x.kind==="s"&&(x.rot||patternDay(p,x.d))).map(x=>x.d);

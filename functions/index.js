@@ -660,6 +660,9 @@ async function runBreatheSync(key) {
   const put = (path, data) => writes.push({ path, data: clean({ ...data, source: "breathe", updatedBy: "breathe-sync" }) });
 
   const existingPeople = new Map((await db.collection("people").get()).docs.map(d => [d.id, d.data()]));
+  // fields changed in the Hub (People) belong to the Hub now: the copy leaves them alone
+  const hubOwn = pid => new Set((existingPeople.get(pid) || {}).hubOwned || []);
+  const putPerson = (path, pid, data) => { const own = hubOwn(pid); own.forEach(k => delete data[k]); put(path, data); };
   // people added in SAADI Team (source "team") who are later added to Breathe too: link by email instead of making a duplicate
   const teamByEmail = new Map([...existingPeople].filter(([, p]) => p.source === "team" && p.emailLower).map(([id, p]) => [p.emailLower, id]));
   const alias = new Map();
@@ -670,7 +673,7 @@ async function runBreatheSync(key) {
     const pid = "b" + e.id, old = existingPeople.get(pid) || {};
     const full = `${e.first_name || ""} ${e.last_name || ""}`.trim().toLowerCase();
     const role = old.role || (FIRST_ROLES.owner.includes(full) ? "owner" : FIRST_ROLES.manager.includes(full) ? "manager" : "staff");
-    put(`people/${pid}`, {
+    putPerson(`people/${pid}`, pid, {
       breatheId: e.id, firstName: e.first_name, lastName: e.last_name, knownAs: e.known_as || null,
       email: e.email || null, emailLower: norm(e.email) || null, jobTitle: e.job_title || null,
       department: nm(e.department), division: nm(e.division), location: nm(e.location),
@@ -683,7 +686,7 @@ async function runBreatheSync(key) {
       hoursPerWeek: e.total_working_hours != null ? Number(e.total_working_hours) : null
     });
     // Personal details the person and managers need (data minimisation: no NI, bank, salary, ethnicity, gender).
-    put(`people/${pid}/private/personal`, {
+    putPerson(`people/${pid}/private/personal`, pid, {
       personId: pid, dob: day(e.dob), personalMobile: e.personal_mobile || null, personalEmail: e.personal_email || null,
       address: [e.address1, e.address2, e.address3, e.city, e.county, e.postcode].filter(Boolean).join(", ") || null
     });
@@ -740,9 +743,35 @@ async function runBreatheSync(key) {
   logger.info("Breathe sync", summary);
   return summary;
 }
-exports.breatheNightly = onSchedule({ schedule: "30 2 * * *", timeZone: "Europe/London", secrets: [BREATHE_API_KEY], timeoutSeconds: 1800, memory: "512MiB" },
-  () => runBreatheSync(BREATHE_API_KEY.value()).then(() => undefined));
+/* Going independent: Breathe is copied in until hrConfig/breathe.stopOn (default the start of Spring term 2027).
+   From that day SAADI Team is the only record; what was copied stays. */
+const BREATHE_STOP = "2027-01-02";
+const londonDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+async function breatheStopped() {
+  const c = (await db.doc("hrConfig/breathe").get()).data() || {};
+  const stopOn = c.stopOn || BREATHE_STOP;
+  return { stopped: londonDay() >= stopOn, stopOn };
+}
+// leavers: once the leaving date has passed, status "leaver" (sign-in stops via syncClaims). Breathe did this; now the Hub does.
+async function leaversDue() {
+  const today = londonDay(), q = await db.collection("people").where("status", "==", "leaving").get();
+  let n = 0;
+  for (const d of q.docs) {
+    const x = d.data();
+    if (x.leavingDate && x.leavingDate < today) { await d.ref.update({ status: "leaver", updatedBy: "hub-nightly", updatedAt: FV.serverTimestamp() }); n++; }
+  }
+  return n;
+}
+exports.breatheNightly = onSchedule({ schedule: "30 2 * * *", timeZone: "Europe/London", secrets: [BREATHE_API_KEY], timeoutSeconds: 1800, memory: "512MiB" }, async () => {
+  const b = await breatheStopped();
+  if (b.stopped) logger.info("Breathe copy stopped", b);
+  else await runBreatheSync(BREATHE_API_KEY.value());
+  const left = await leaversDue();
+  if (left) logger.info("Leavers marked", { left });
+});
 exports.breatheSyncNow = onCall({ secrets: [BREATHE_API_KEY], timeoutSeconds: 1800, memory: "512MiB" }, async req => {
   if (!req.auth || req.auth.token.role !== "owner") throw new HttpsError("permission-denied", "Owners only.");
+  const b = await breatheStopped();
+  if (b.stopped) throw new HttpsError("failed-precondition", `Copying from Breathe stopped on ${b.stopOn}. To copy again, set a later date under "Stop copying from Breathe on".`);
   return runBreatheSync(BREATHE_API_KEY.value());
 });

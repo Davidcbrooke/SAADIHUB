@@ -116,7 +116,7 @@ function polish(){
     p.hidden = true;
   });
   // KPI tiles: an icon from what they count; data-go="#id" makes the tile take you there (a checkbox gets ticked)
-  const pick = t => /sick/.test(t) ? "heart" : /holiday|leave|off\b/.test(t) ? "sun" : /waiting|nobody|offered/.test(t) ? "clock" : /check|never/.test(t) ? "alert"
+  const pick = t => /sick/.test(t) ? "heart" : /waiting|nobody|offered/.test(t) ? "clock" : /holiday|leave|off\b/.test(t) ? "sun" : /check|never/.test(t) ? "alert"
     : /covered|signed in/.test(t) ? "check" : /notification/.test(t) ? "bell" : /hours/.test(t) ? "clock" : /people|staff/.test(t) ? "people" : "chart";
   document.querySelectorAll(".kpi").forEach(k => {
     if (k.querySelector(".kic")) return;

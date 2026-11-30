@@ -327,12 +327,18 @@ const paraHtml=p=>`<p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-se
 /* ---------- term renewal reminder ---------- */
 EQ.RENEWAL={subject:"Book {childNames}'s {place} for {nextTerm}",heading:"Time to book {nextTermShort}!",
   body:"Hi {parentName},\n\nWe've loved having {childNames} with us this term. {nextTerm} starts on {startDate} and booking is now open, so here's how to book {childNames}'s {place}:\n\n{classes}\n\nPlaces aren't kept automatically from one term to the next, so please book soon to keep {childNames}'s {spot}. If you've already booked, thank you, and please ignore this email.\n\n{otherOptions}\n\nIf you have any other questions, just reply to this email."};
+/* Step 4 "last chance" email: classes are going to the waiting lists, three clear options. */
+EQ.RENEWAL_LAST={subject:"We don't want to see {childNames} go! Keep {childNames}'s {spot} for {nextTermShort}",heading:"We don't want to see {childNames} go!",
+  body:"Hi {parentName},\n\nWe've loved having {childNames} with us this term, and we'd really love to see {childNames} back in the gym for {nextTerm}.\n\nWe haven't had a booking yet, and we're now offering places to the families on our waiting lists. That means {childNames}'s {spot} could be gone over the next few days, so please let us know what you'd like to do. You have three options:\n\n{classes}\n\nIf you have any questions at all, just reply to this email. We're always happy to help."};
+/* Mel's Non Renewal Form (answers go to her Google Sheet). */
+EQ.LEAVING_FORM="https://forms.gle/2HSUSWSXaYQF93b39";
 /* Class change request Google Forms (answers go to the "Spring Term 2027" renewal sheet: Recreational and Preschool tabs). */
 EQ.CLASS_CHANGE_FORM={rec:"https://forms.gle/ibxk1iTyKUDLT5hn9",pre:"https://forms.gle/mMHFTJc5L4aUSKZC8"};
 const joinNames=a=>a.length<2?(a[0]||"your child"):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 /* family = {parentName, email, kids:[{first, cur:{day,start,name}, next:{day,start,end,name,term,link,colour}|null}]} */
-EQ.renewalEmail=function(family,s,tpl,term){
-  const t=Object.assign({},EQ.RENEWAL,tpl||{});
+EQ.renewalEmail=function(family,s,tpl,term,kind){
+  const last=kind==="last";
+  const t=Object.assign({},last?EQ.RENEWAL_LAST:EQ.RENEWAL,tpl||{});
   const names=family.kids.map(k=>k.first||"your child");
   const vals={parentName:family.parentName||"there",childNames:joinNames(names),nextTerm:term.name,nextTermShort:term.short||term.name,startDate:term.startText||"",place:names.length>1?"places":"place",spot:names.length>1?"spots":"spot"};
   const fill=x=>String(x).replace(/\{(\w+)\}/g,(m,k)=>k in vals?vals[k]:m);
@@ -360,6 +366,20 @@ EQ.renewalEmail=function(family,s,tpl,term){
     <div style="font-size:14px;color:#4a444e;margin-bottom:8px">Fill in the short class change form, or tap "We won't be continuing" and send the email it opens, so we can find a better day and time or offer the place to someone else.</div>
     ${changeLinks.map(([h,l])=>ob(h,l)).join("")}${ob(leave,"We won't be continuing")}</td></tr></table>`;
   let body=fill(t.body);
+  if(last){
+    const opt=(n,title,sub,inner)=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border:1px solid #eadfe7;border-radius:12px"><tr><td style="padding:14px 16px;font-family:Arial,Helvetica,sans-serif">
+      <div style="font-size:18px;font-weight:700;color:#1d1a1f;margin-bottom:4px"><span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:#d4066a;color:#ffffff;font-size:15px;margin-right:8px">${n}</span>${escH(title)}</div>
+      <div style="font-size:14px;color:#4a444e;margin:0 0 10px">${escH(sub)}</div>${inner}</td></tr></table>`;
+    const three=opt(1,`Keep ${vals.childNames}'s ${vals.place}`,`Book now and ${vals.childNames}'s ${vals.spot} is safe for ${vals.nextTermShort}.`,cards)
+      +opt(2,"Change to a different class",`Want a different day or time? Fill in the short form and we'll find the best class for ${vals.childNames}.`,changeLinks.map(([h,l])=>ob(h,l==="I'd like a different class"?"Request a class change":l)).join(""))
+      +opt(3,"Let us know you're leaving",`We'll be sad to see you go, but it helps us offer the ${vals.place} to a family on the waiting list. We'd really value your feedback too.`,ob(EQ.LEAVING_FORM,"Tell us you're leaving"));
+    const paras=body.replace("{otherOptions}","").split(/\n{2,}/).filter(p=>p.trim()).map(p=>p.trim()==="{classes}"?three:paraHtml(p)).join("");
+    const text=body.replace("{otherOptions}","").replace("{classes}",[
+      "1. Keep your place:\n"+family.kids.map(k=>`- ${k.first}: ${k.next?(EQ.DAYNAME[k.next.day]||k.next.day)+" "+EQ.prettyTime(k.next.start+(k.next.end?" - "+k.next.end:""))+" "+String(k.next.name).split("|")[0].trim()+" "+(k.next.link||""):"reply to choose a class"}`).join("\n"),
+      "2. Change to a different class: "+changeLinks.map(([h])=>h).join(" "),
+      "3. Let us know you're leaving: "+EQ.LEAVING_FORM].join("\n\n"))+`\n\nBest wishes,\n${s.signOff}`;
+    return{subject,html:EQ.shell(subject,fill(t.heading),paras,s,"You're receiving this because your child has a class at SAADI Gymnastics this term."),text};
+  }
   if(!/\{otherOptions\}/.test(body))body=body.replace("{classes}","{classes}\n\n{otherOptions}");
   const paras=body.split(/\n{2,}/).map(p=>p.trim()==="{classes}"?cards:p.trim()==="{otherOptions}"?options:paraHtml(p)).join("");
   const text=body.replace("{otherOptions}",`Want a different class? Fill in our class change form: ${changeLinks.map(([h])=>h).join(" ")}\nNot continuing? Please let us know at ${s.replyTo} so we can offer the place to someone else.`).replace("{classes}",family.kids.map(k=>`- ${k.first}: ${k.next?(EQ.DAYNAME[k.next.day]||k.next.day)+" "+EQ.prettyTime(k.next.start+(k.next.end?" - "+k.next.end:""))+" "+String(k.next.name).split("|")[0].trim()+" "+(k.next.link||""):"reply to choose a class"}`).join("\n"))+`\n\nBest wishes,\n${s.signOff}`;

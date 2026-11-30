@@ -268,7 +268,7 @@ a.chtel{display:inline-block;font-weight:800;font-size:15px;text-decoration:none
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="hub-core.js"></script>
-<script src="enquiry-core.js?v=22"></script>
+<script src="enquiry-core.js?v=23"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 (function(){
@@ -454,13 +454,14 @@ function renderTable(){
 }
 
 /* ---------- reminders ---------- */
+const MODE_LAB={first:"first reminder",final:"final reminder",last:"last-chance email"};
 const STAT=[["changing","Changing class","warn"],["leaving","Not continuing","bad"]];
 const kindOf=x=>x.type?null:(x.kind||(/final/i.test(x.subject||"")?"final":"first"));
 const sentOf=(f,k)=>logs.filter(x=>String(x.email||"").toLowerCase()===String(f.email||"").toLowerCase()&&kindOf(x)===k).map(x=>x.at).sort().pop()||null;
 const lastSent=f=>sentOf(f,mode);
 function famList(){
   if(!R)return[];
-  return R.families.filter(f=>(!area||f.kids.some(k=>k.cur.area===area))&&(!$("onlyMatched").checked||f.kids.some(k=>k.next))&&(!$("hideTold").checked||!(stat[f.key]&&stat[f.key].status)&&!(ST&&f.kids.some(k=>["leaving","changing"].includes((ST.status[k.id]||{}).s))))&&(!$("onlyNew").checked||!lastSent(f)))
+  return R.families.filter(f=>(mode!=="last"||(!removed(f)&&!isLeaving(f)))&&(!area||f.kids.some(k=>k.cur.area===area))&&(!$("onlyMatched").checked||f.kids.some(k=>k.next))&&(!$("hideTold").checked||!(stat[f.key]&&stat[f.key].status)&&!(ST&&f.kids.some(k=>["leaving","changing"].includes((ST.status[k.id]||{}).s))))&&(!$("onlyNew").checked||!lastSent(f)))
     .sort((a,b)=>(a.parentName||"").localeCompare(b.parentName||""));
 }
 function renderFams(){
@@ -470,7 +471,7 @@ function renderFams(){
     return `<label class="fam"><input type="checkbox" data-k="${esc(f.key)}" ${sel.has(f.key)?"checked":""} ${ok?"":"disabled"}>
       <div><div class="who">${esc(f.kids.map(k=>k.first+" "+k.last).join(", "))} <span class="muted" style="font-weight:400">${esc(f.parentName?f.parentName+" · ":"")}${esc(f.email||"no email in JustGo")}</span></div>
       <div class="kids">${f.kids.map(k=>`${esc(k.first)}: ${esc(k.cur.day)} ${esc(timeOf(k.cur))} ${esc(title(k.cur))}${k.next?"":" (no matching class)"}`).join("<br>")}</div></div>
-      <div class="last">${[["first","First"],["final","Final"]].map(([k,l])=>{const d=sentOf(f,k);return d?`<span class="pill ${k==="final"?"bad":"warn"}">${l} ✓ ${new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span>`:`<span class="pill none">${l}: not sent</span>`}).join(" ")}
+      <div class="last">${[["first","First"],["final","Final"],["last","Last chance"]].map(([k,l])=>{const d=sentOf(f,k);return d?`<span class="pill ${k==="first"?"warn":"bad"}">${l} ✓ ${new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span>`:`<span class="pill none">${l}: not sent</span>`}).join(" ")}
         <div class="stat" style="margin-top:6px;display:flex;gap:4px;justify-content:flex-end">${STAT.map(([v,l,c])=>`<button type="button" class="sb" data-key="${esc(f.key)}" data-v="${v}" aria-pressed="${(stat[f.key]||{}).status===v}" title="${esc(l)}" style="padding:2px 8px;font-size:12px;${(stat[f.key]||{}).status===v?`background:var(--${c}-bg);color:var(--${c});border-color:var(--${c})`:""}">${esc(l)}</button>`).join("")}</div></div></label>`}).join("")||'<p class="muted">No families to remind. Brilliant!</p>';
   $("fams").querySelectorAll("button.sb").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();const k=b.dataset.key,v=b.dataset.v,f=R.families.find(x=>x.key===k);const cur=(stat[k]||{}).status;
     const id=k.replace(/[^a-z0-9]/gi,"_").slice(0,140);
@@ -484,14 +485,14 @@ function renderFams(){
 $("onlyNew").onchange=renderFams;$("onlyMatched").onchange=renderFams;$("hideTold").onchange=renderFams;
 $("selAll").onclick=()=>{famList().filter(f=>/@/.test(f.email||"")).forEach(f=>sel.add(f.key));renderFams()};
 $("selNone").onclick=()=>{sel.clear();renderFams()};
-function updateSendBtn(){const n=sel.size;$("sendSel").disabled=!n||!mailerReady();$("sendSel").textContent=n?`Send the ${mode} reminder to ${n} famil${n===1?"y":"ies"}`:`Send the ${mode} reminder`;
+function updateSendBtn(){const n=sel.size;$("sendSel").disabled=!n||!mailerReady();$("sendSel").textContent=n?`Send the ${MODE_LAB[mode]} to ${n} famil${n===1?"y":"ies"}`:`Send the ${MODE_LAB[mode]}`;
   if(!mailerReady())$("sendMsg").innerHTML='Set up sending first: <a href="enquiry-desk.html">Enquiry Desk</a> &gt; Emails &amp; settings.'}
 function termFor(f){
   const a=f.kids[0].cur.area,t=R.next.find(t=>a==="Pre-School"?/pre\s*-?\s*school/i.test(t.name):!/pre\s*-?\s*school/i.test(t.name))||R.next[0];
   const short=(t.name.match(/^(spring|summer|autumn)/i)||[""])[0];
   return{name:t.name.replace(/\s*-\s*(recreational|preschool|pre-school)$/i,""),short:short?short[0].toUpperCase()+short.slice(1).toLowerCase()+" term":t.name,startText:fmtDay(t.start)};
 }
-function emailFor(f){return EQ.renewalEmail({parentName:f.parentName,email:f.email,kids:f.kids.map(k=>({first:k.first,cur:k.cur,next:k.next}))},S,tpl,termFor(f))}
+function emailFor(f){return EQ.renewalEmail({parentName:f.parentName,email:f.email,kids:f.kids.map(k=>({first:k.first,cur:k.cur,next:k.next}))},S,tpl,termFor(f),mode)}
 function renderPreview(){
   if(!R)return;const f=R.families.find(x=>x.key===previewKey)||R.families[0];if(!f){$("preview").srcdoc="";return}
   const e=emailFor(f);$("preview").srcdoc=e.html;$("prevSubj").textContent=e.subject;
@@ -500,7 +501,7 @@ $("sendSel").onclick=async()=>{
   if(!mailerReady())return;
   const list=R.families.filter(f=>sel.has(f.key)&&/@/.test(f.email||""));
   if(!list.length)return;
-  if(!confirm(`Send the ${mode.toUpperCase()} reminder to ${list.length} famil${list.length===1?"y":"ies"} from ${S.mailerFrom}?`))return;
+  if(!confirm(`Send the ${MODE_LAB[mode].toUpperCase()} to ${list.length} famil${list.length===1?"y":"ies"} from ${S.mailerFrom}?`))return;
   $("sendSel").disabled=true;let ok=0,bad=[];
   for(const f of list){
     $("sendMsg").textContent=`Sending ${ok+bad.length+1} of ${list.length}…`;
@@ -512,19 +513,20 @@ $("sendSel").onclick=async()=>{
     catch(x){bad.push(`${f.email} (${x.message})`)}
   }
   $("sendMsg").innerHTML=`<b style="color:var(--good)">✓ Sent ${ok}.</b>`+(bad.length?` <b style="color:var(--bad)">${bad.length} not sent:</b> ${esc(bad.slice(0,3).join("; "))}`:"");
-  toast(`Sent ${ok} reminder${ok===1?"":"s"}`);renderFams();
+  toast(`Sent ${ok} ${mode==="last"?"last-chance email":"reminder"}${ok===1?"":"s"}`);renderFams();
 };
 
 /* ---------- wording ---------- */
-const baseTpl=m=>m==="final"?((cfg.templates&&cfg.templates.final)||cfg.template||{}):((cfg.templates&&cfg.templates.first)||{});
-function fillTpl(){tpl=Object.assign({},EQ.RENEWAL,baseTpl(mode));$("tSubject").value=tpl.subject;$("tHeading").value=tpl.heading;$("tText").value=tpl.body;$("tMode").textContent=mode}
+const baseTpl=m=>m==="last"?((cfg.templates&&cfg.templates.last)||{}):m==="final"?((cfg.templates&&cfg.templates.final)||cfg.template||{}):((cfg.templates&&cfg.templates.first)||{});
+const defTpl=()=>mode==="last"?EQ.RENEWAL_LAST:EQ.RENEWAL;
+function fillTpl(){tpl=Object.assign({},defTpl(),baseTpl(mode));$("tSubject").value=tpl.subject;$("tHeading").value=tpl.heading;$("tText").value=tpl.body;$("tMode").textContent=MODE_LAB[mode]}
 $("tSave").onclick=async()=>{const t={subject:$("tSubject").value,heading:$("tHeading").value,body:$("tText").value};
-  try{await Hub.doc("config/renewals").set({templates:{[mode]:t}},{merge:true});$("tMsg").textContent=`Saved the ${mode} reminder ✓`}catch(e){$("tMsg").textContent="Couldn't save"}};
-$("tReset").onclick=()=>{tpl=Object.assign({},EQ.RENEWAL);$("tSubject").value=tpl.subject;$("tHeading").value=tpl.heading;$("tText").value=tpl.body;renderPreview()};
+  try{await Hub.doc("config/renewals").set({templates:{[mode]:t}},{merge:true});$("tMsg").textContent=`Saved the ${MODE_LAB[mode]} ✓`}catch(e){$("tMsg").textContent="Couldn't save"}};
+$("tReset").onclick=()=>{tpl=Object.assign({},defTpl());$("tSubject").value=tpl.subject;$("tHeading").value=tpl.heading;$("tText").value=tpl.body;renderPreview()};
 ["tSubject","tHeading","tText"].forEach(id=>$(id).addEventListener("input",()=>{tpl={subject:$("tSubject").value,heading:$("tHeading").value,body:$("tText").value};renderPreview()}));
 function setMode(m){mode=m;try{localStorage.setItem("saadiRemMode",m)}catch(e){}sel.clear();
   $("remMode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));
-  $("remTitle").textContent=m==="final"?"Families to send the final reminder":"Families to send the first reminder";$("remWhich").textContent=m==="final"?"the final":"the first";
+  $("remTitle").textContent=m==="last"?"Last chance: email everyone still not booked":"Families to send the "+MODE_LAB[m];$("remWhich").textContent="the "+MODE_LAB[m];
   fillTpl();if(R)renderFams()}
 $("remMode").querySelectorAll("button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 setMode("first");
@@ -539,8 +541,8 @@ const STEPS=[
    p:()=>{const n=R.families.filter(f=>sentOf(f,"first")).length;return `${n} of ${R.families.length} families sent the first reminder`}},
   {n:3,t:"Final reminder",d:()=>"On the last day, email everyone still not booked with the <b>final reminder</b>: today is the last day before classes go to the public.",
    p:()=>{const n=R.families.filter(f=>sentOf(f,"final")).length;return `${n} of ${R.families.length} families sent the final reminder`}},
-  {n:4,t:"Call families",d:()=>"Ring everyone who still hasn't renewed. For each: send the link to their class, send a link to a different class, or mark them as leaving.",
-   p:()=>{const c=callList(true),d=c.filter(f=>dealt(f)).length;return `${d} of ${c.length} families sorted by phone`}},
+  {n:4,t:"Last chance: email and call",d:()=>"Send everyone who still hasn't renewed the <b>last-chance email</b> (places are going to the waiting lists; renew, change class or tell us they're leaving). Then ring anyone who still hasn't answered: send the link to their class, send a link to a different class, or mark them as leaving.",
+   p:()=>{const c=callList(true),d=c.filter(f=>dealt(f)).length,n=R.families.filter(f=>sentOf(f,"last")).length;return `${n} of ${R.families.length} families sent the last-chance email · ${d} of ${c.length} sorted by phone`}},
   {n:5,t:"Contact the waiting lists",d:()=>"Claude checks every class's waiting list in JustGo, sees where there's space in the class each family wants, and emails them the booking link.",
    claude:{kind:"renewalsWaitingLists",btn:"Ask Claude to contact the waiting lists",ask:t=>`Ask Claude to contact the waiting lists for ${t}?\n\nOnly do this once the calls are done, so renewing families keep their places.`,
      text:t=>`Renewals step 5: for every class in "${t}", read its waiting list in JustGo. Work out the free places (capacity minus bookings, after the renewal calls). Where a family on a waiting list wants a class that now has space, email them from reception@ with that class's booking link (first come, first served, in waiting-list order). Don't email anyone for a class that is still full. Report who was emailed for which class, then tick step 5 on the Term Renewals page.`},p:()=>""},
@@ -561,13 +563,15 @@ function buildFlow(){
   $("flow").querySelectorAll(".sb-head").forEach(h=>h.addEventListener("click",e=>{if(e.target.closest("button,a,input,select"))return;const n=+h.dataset.sb;setBlock(n,$("sb"+n).classList.contains("closed"))}));
 }
 function isOpen(n){const cur=curStep();if(blockPref.step!==cur){blockPref={step:cur};saveBlocks()}return blockPref[n]!==undefined?blockPref[n]==="open":n===cur}
-function setBlock(n,open){blockPref[n]=open?"open":"closed";if(open&&(n===2||n===3))blockPref[n===2?3:2]="closed";saveBlocks();placeBlocks()}
+function setBlock(n,open){blockPref[n]=open?"open":"closed";if(open&&[2,3,4].includes(n))[2,3,4].filter(x=>x!==n).forEach(x=>blockPref[x]="closed");saveBlocks();placeBlocks()}
 function placeBlocks(){
   [1,2,3,4,5,6].forEach(n=>$("sb"+n).classList.toggle("closed",!isOpen(n)));
   // the reminder (with its preview) sits in whichever of steps 2 and 3 is open
-  const m=isOpen(3)&&!isOpen(2)?"final":"first",host=$("sbb"+(m==="final"?3:2)),other=$("sbb"+(m==="final"?2:3));
-  if($("remGrid").parentNode!==host){host.appendChild($("remGrid"))}
-  other.innerHTML=`<div class="sb-empty">Open this step to send the ${m==="final"?"first":"final"} reminder.</div>`;host.querySelectorAll(".sb-empty").forEach(x=>x.remove());
+  // the reminder panel (with its preview) sits in whichever of steps 2, 3 and 4 is open: step 4 sends the last-chance email, above the call list
+  const m=isOpen(2)?"first":isOpen(3)?"final":isOpen(4)?"last":"first",hn=m==="last"?4:m==="final"?3:2,host=$("sbb"+hn);
+  if($("remGrid").parentNode!==host){if(hn===4)host.insertBefore($("remGrid"),host.firstChild);else host.appendChild($("remGrid"))}
+  [2,3].filter(n=>n!==hn).forEach(n=>{$("sbb"+n).innerHTML=`<div class="sb-empty">Open this step to send the ${n===3?"final":"first"} reminder.</div>`});
+  host.querySelectorAll(":scope>.sb-empty").forEach(x=>x.remove());
   if(mode!==m)setMode(m);
   [5,6].forEach(n=>{if(!$("sbb"+n).innerHTML)$("sbb"+n).innerHTML=`<div class="sb-empty">${n===5?"Claude reads each class's waiting list in JustGo and emails families where there's room in the class they want, from reception@. You'll see when it's done here.":"Claude makes every class for next term public in JustGo. Do this last."}</div>`});
 }

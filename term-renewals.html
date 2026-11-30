@@ -84,7 +84,11 @@ input[type=text]{width:100%}
 .calls{display:flex;flex-direction:column;gap:10px}
 .call{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(220px,1.4fr) minmax(250px,1.3fr);gap:12px;align-items:start}
 .call.dealt{opacity:.6}
-.call .sorted{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:var(--good);background:var(--good-bg);border:1px solid var(--good);border-radius:999px;padding:2px 9px}
+.call.sent{border:2px solid var(--warn);background:var(--warn-bg,#fff7ec)}
+.call .chead{grid-column:1/-1;margin:-12px -14px 0;padding:7px 14px;border-radius:12px 12px 0 0;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.call.sent .chead{background:var(--warn);color:#fff}
+.call.dealt .chead{background:var(--line);color:var(--ink,#333)}
+.call .chead span{font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px}
 a.chtel{display:inline-block;font-weight:800;font-size:15px;text-decoration:none;color:var(--accent,#d4066a);white-space:nowrap;margin:2px 0}
 .call .tel{font-size:18px;font-weight:800;text-decoration:none;color:var(--accent,#d4066a);white-space:nowrap}
 .call .acts{display:flex;flex-wrap:wrap;gap:6px}
@@ -241,10 +245,11 @@ a.chtel{display:inline-block;font-weight:800;font-size:15px;text-decoration:none
       <section class="panel" id="callPanel">
         <div class="panel-head"><h2>Families to call</h2><span class="muted small" id="callNote"></span></div>
         <div class="toolbar"><div class="wrap small" style="gap:4px;margin:0">
-          <label class="row" style="gap:6px"><input type="checkbox" id="callHideDealt" checked> Hide families already sorted by phone (link sent, leaving or removed)</label>
+          <label class="row" style="gap:6px"><input type="checkbox" id="callShowSent" checked> Show customers who have been sent a link and still not booked</label>
+          <label class="row" style="gap:6px"><input type="checkbox" id="callShowRemoved"> Show families taken off the list (e.g. Pre-School pay as you go)</label>
           <label class="row" style="gap:6px"><input type="checkbox" id="callHideChanging" checked> Hide families who've asked for a class change (they're in Class change requests)</label></div></div>
         <div class="calls" id="calls"></div>
-        <p class="hint">Ring each family, then press what happened. <b>Send link: their class</b> emails the booking link for next term's matching class straight away. <b>Send link: different class</b> lets you pick another class for their school year, then emails that link. <b>Leaving</b> takes them off the list and out of the figures. <b>No answer</b> keeps them on the list so someone can try again. <b>Remove from list</b> takes them off the call list only (no email, figures unchanged); untick "Hide families already sorted" and press <b>Put back on list</b> to undo. Every call is saved with who rang and when, so nobody calls twice. <b>Faded cards</b> are families already sorted by phone (the green line says how); they only show when "Hide families already sorted" is unticked. <b>Families who book drop off this list automatically</b>, but only after someone presses <b>Send to SAADI Hub</b> in JustGo (the time is shown at the top). Phone numbers come from JustGo with the same sync. Call notes are deleted automatically after 6 months.</p>
+        <p class="hint">Ring each family, then press what happened. <b>Send link: their class</b> emails the booking link for next term's matching class straight away. <b>Send link: different class</b> lets you pick another class for their school year, then emails that link. <b>Leaving</b> takes them off the list and out of the figures. <b>No answer</b> keeps them on the list so someone can try again. <b>Remove from list</b> is for families who don't need a call (e.g. Pre-School pay as you go): no email, figures unchanged; tick "Show families taken off the list" and press <b>Put back on list</b> to undo. Families who've been <b>sent a link</b> stay on the list under an orange <b>Sent link · not booked</b> heading until they book, so someone chases them. Families marked <b>Leaving</b> move to the Leaving table. Every call is saved with who rang and when, so nobody calls twice. <b>Families who book drop off this list automatically</b>, but only after someone presses <b>Send to SAADI Hub</b> in JustGo (the time is shown at the top). Phone numbers come from JustGo with the same sync. Call notes are deleted automatically after 6 months.</p>
       </section>
 
       <section class="panel fold" id="classPanel">
@@ -338,7 +343,7 @@ const SCOL={renewed:"var(--good)",changing:"var(--warn)",leaving:"var(--bad)",no
 /* When a family replied, and how (form timestamps and filed emails are both "MM/DD/YYYY HH:MM:SS"). */
 const replyMs=a=>{if(a instanceof Date)return a.getTime();const m=String(a||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+(m[6]||0)).getTime():(Date.parse(a)||0)};
 const repliedHtml=x=>{const t=replyMs(x.at);if(!t)return "";const d=new Date(t);
-  return `<div class="small replied">Replied ${esc(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))}, ${esc(d.toLocaleTimeString("en-GB",{hour:"numeric",minute:"2-digit",hour12:true}).replace(" ",""))} · ${/email/i.test(x.tab||"")?"email":"Google form"}</div>`};
+  return `<div class="small replied">Replied ${esc(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))}, ${esc(d.toLocaleTimeString("en-GB",{hour:"numeric",minute:"2-digit",hour12:true}).replace(" ",""))} · ${x.tab==="phone"?"marked by reception":/email/i.test(x.tab||"")?"email":"Google form"}</div>`};
 function renderStatus(){
   ST=EQ.renewalStatus(R,resp,stat,cfg.closeDate||"");
   const c=ST.counts,tot=Object.values(c).reduce((a,b)=>a+b,0)||1;
@@ -399,8 +404,13 @@ function renderStatus(){
   });
   // leavers
   const avg=a=>{const v=a.map(Number).filter(isFinite);return v.length?(v.reduce((x,y)=>x+y,0)/v.length).toFixed(1):"–"};
-  $("lvNote").textContent=resp.leavers.length?`${resp.leavers.length} famil${resp.leavers.length===1?"y":"ies"} · average experience ${avg(resp.leavers.map(l=>l.rating))}/5 · would recommend ${avg(resp.leavers.map(l=>l.recommend))}/10`:"";
-  $("lvBody").innerHTML=resp.leavers.slice().sort((a,b)=>replyMs(b.at)-replyMs(a.at)).map(l=>`<tr><td><b>${esc(l.child||"")}</b><div class="small muted">${esc(l.email)}${l.kid&&l.kid.cur?" · "+esc(l.kid.cur.day+" "+timeOf(l.kid.cur)+" "+title(l.kid.cur)):""}</div>${repliedHtml(l)}</td><td class="small">${esc(l.reason)}</td><td class="num">${esc(l.rating)}</td><td class="num">${esc(l.recommend)}</td><td class="small">${esc(l.suggestion)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">No one has told us they\'re leaving.</td></tr>';
+  const formEm=new Set(resp.leavers.map(l=>String(l.email||"").toLowerCase()));
+  const famBy={};R.families.forEach(f=>famBy[f.key]=f);
+  const marked=Object.values(stat).filter(x=>x.status==="leaving"&&!formEm.has(String(x.email||"").toLowerCase())).map(x=>{const f=famBy[x.key];
+    return{child:x.childNames||(f?f.kids.map(k=>k.first).join(", "):""),email:x.email||"",kid:f&&f.kids[0]?{cur:f.kids[0].cur}:null,at:x.at,tab:"phone",reason:`Marked leaving ${x.via==="call"?"after a call":"by reception"}${x.by?" ("+x.by+")":""}`,rating:"",recommend:"",suggestion:""}});
+  const lvAll=resp.leavers.concat(marked);
+  $("lvNote").textContent=lvAll.length?`${lvAll.length} famil${lvAll.length===1?"y":"ies"}${marked.length?` (${marked.length} marked by reception)`:""} · average experience ${avg(resp.leavers.map(l=>l.rating))}/5 · would recommend ${avg(resp.leavers.map(l=>l.recommend))}/10`:"";
+  $("lvBody").innerHTML=lvAll.slice().sort((a,b)=>replyMs(b.at)-replyMs(a.at)).map(l=>`<tr><td><b>${esc(l.child||"")}</b><div class="small muted">${esc(l.email)}${l.kid&&l.kid.cur?" · "+esc(l.kid.cur.day+" "+timeOf(l.kid.cur)+" "+title(l.kid.cur)):""}</div>${repliedHtml(l)}</td><td class="small">${esc(l.reason)}</td><td class="num">${esc(l.rating)}</td><td class="num">${esc(l.recommend)}</td><td class="small">${esc(l.suggestion)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">No one has told us they\'re leaving.</td></tr>';
 }
 
 /* ---------- headline ---------- */
@@ -601,20 +611,23 @@ function foldNotes(){if(!R)return;
 const callsFor=f=>calls.filter(c=>c.key===f.key).sort((a,b)=>(b.at||0)-(a.at||0));
 // "Remove from list" takes a family off the call list without changing the figures; "Put back on list" undoes it (the latest one counts).
 const removed=f=>{const r=callsFor(f).find(c=>c.outcome==="removed"||c.outcome==="restored");return !!r&&r.outcome==="removed"};
-const dealt=f=>callsFor(f).some(c=>["their","other","leaving"].includes(c.outcome))||removed(f)||(stat[f.key]||{}).status==="leaving";
-// Why a family counts as sorted (the faded cards).
-const sortedWhy=f=>{const c=callsFor(f).find(x=>["their","other","leaving","removed","restored"].includes(x.outcome));
-  if(c&&c.outcome!=="restored")return `✓ Sorted: ${OUT[c.outcome]}${c.clsName?" ("+c.clsName+")":""} · ${c.by||""} · ${when(c.at)}${c.outcome==="their"||c.outcome==="other"?". Not booked in JustGo yet":""}`;
-  if((stat[f.key]||{}).status==="leaving")return "✓ Sorted: told us they're leaving";return ""};
+const isLeaving=f=>(stat[f.key]||{}).status==="leaving"||(callsFor(f)[0]||{}).outcome==="leaving";
+// Sent a link by phone but still not booked: stays on the list, highlighted, so it gets chased.
+const linkCall=f=>callsFor(f).find(c=>c.outcome==="their"||c.outcome==="other");
+const linkSent=f=>!!linkCall(f)&&!removed(f)&&!isLeaving(f);
+const dealt=f=>linkSent(f)||removed(f)||isLeaving(f);
 const OUT={their:"Sent the link to their class",other:"Sent a link to a different class",leaving:"Leaving",noanswer:"No answer",removed:"Removed from the list",restored:"Put back on the list"};
 function callList(all){
   if(!R)return[];
+  const rank=f=>removed(f)?2:linkSent(f)?1:0;
   return R.families.filter(f=>{
     const ks=f.kids.map(k=>(ST&&ST.status[k.id]||{}).s);
-    if(!all&&$("callHideChanging").checked&&((stat[f.key]||{}).status==="changing"||ks.includes("changing")))return false;
-    if(ks.length&&ks.every(s=>s==="leaving")&&!callsFor(f).length)return false;   // told us on the form
-    if(!all&&$("callHideDealt").checked&&dealt(f))return false;
-    return true}).sort((a,b)=>(a.parentName||"").localeCompare(b.parentName||""));
+    if(isLeaving(f)||(ks.length&&ks.every(s=>s==="leaving")))return false;   // shown in the Leaving table instead
+    if(all)return true;
+    if($("callHideChanging").checked&&((stat[f.key]||{}).status==="changing"||ks.includes("changing")))return false;
+    if(removed(f)&&!$("callShowRemoved").checked)return false;
+    if(linkSent(f)&&!$("callShowSent").checked)return false;
+    return true}).sort((a,b)=>rank(a)-rank(b)||(a.parentName||parentOf(a)).localeCompare(b.parentName||parentOf(b)));
 }
 // JustGo holds most families under the child's own name (the parent's name isn't recorded), so say whose parent it is.
 const parentOf=f=>{const ls=[...new Set(f.kids.map(k=>(k.last||"").trim()))];return "Parent of "+(ls.length===1?f.kids.map(k=>k.first.trim()).join(" & ")+" "+ls[0]:f.kids.map(k=>(k.first+" "+k.last).trim()).join(" & "))};
@@ -626,13 +639,15 @@ const typingNote=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.m
 function renderCalls(){
   if(!R)return;const list=callList(),all=callList(true);
   const hrs=(Date.now()-new Date(R.at))/36e5,ago=hrs<1?"under an hour ago":hrs<48?Math.round(hrs)+" hour"+(Math.round(hrs)===1?"":"s")+" ago":Math.round(hrs/24)+" days ago";
-  $("callNote").innerHTML=`${all.filter(dealt).length} of ${all.length} sorted · ${all.filter(f=>!f.phone).length} without a phone number · <span style="color:var(--${hrs>12?"bad":"muted"})${hrs>12?";font-weight:700":""}">bookings from JustGo ${esc(ago)}${hrs>12?": press Send to SAADI Hub in JustGo before calling":""}</span>`;
-  $("calls").innerHTML=list.map((f,i)=>{const h=callsFor(f),last=h[0],isDealt=dealt(f),okMail=/@/.test(f.email||"");
+  $("callNote").innerHTML=`${all.filter(f=>!dealt(f)).length} to call · ${all.filter(linkSent).length} sent a link, not booked · ${all.filter(removed).length} taken off · ${all.filter(f=>!f.phone).length} without a phone number · <span style="color:var(--${hrs>12?"bad":"muted"})${hrs>12?";font-weight:700":""}">bookings from JustGo ${esc(ago)}${hrs>12?": press Send to SAADI Hub in JustGo before calling":""}</span>`;
+  $("calls").innerHTML=list.map((f,i)=>{const h=callsFor(f),last=h[0],sent=linkSent(f),isRm=removed(f),lc=linkCall(f),okMail=/@/.test(f.email||"");
     const tel=f.phone?`<a class="tel" href="tel:${esc(f.phone.replace(/[^\d+]/g,""))}">📞 ${esc(f.phone)}</a>`:'<span class="pill warn">No phone in JustGo</span>';
     const kids=f.kids.map(k=>`<div><b>${esc(k.first)} ${esc(k.last)}</b>: ${esc(clsLab(k.cur))}${k.next?`<div class="small muted">Next term: ${esc(clsLab(k.next))} · ${freeIn(k.next)?freeIn(k.next)+" free":"full"}</div>`:'<div class="small" style="color:var(--warn)">No matching class next term</div>'}</div>`).join("");
     const rem=[["first","First"],["final","Final"]].map(([k,l])=>sentOf(f,k)?`<span class="pill none">${l} reminder ✓</span>`:"").join(" ");
     const pick=picking.has(f.key)?`<div class="pick">${f.kids.map((k,j)=>`<select data-pk="${i}:${j}"><option value="">${esc(k.first)}: choose a class…</option>${optionsFor(k).map(n=>`<option value="${n.g}">${esc(clsLab(n))} · ${freeIn(n)?freeIn(n)+" free":"full"}</option>`).join("")}</select>`).join("")}<button type="button" class="primary" data-sendother="${i}">Send</button></div>`:"";
-    return `<div class="call${isDealt?" dealt":""}"><div><div style="font-weight:700">${esc(f.parentName||parentOf(f))}</div>${tel}<div class="small muted">${esc(f.email||"no email")}</div><div style="margin-top:4px">${rem}</div>${isDealt?`<div class="sorted">${esc(sortedWhy(f))}</div>`:""}</div>
+    const rc=h.find(c=>c.outcome==="removed")||{};
+    const head=sent?`<div class="chead">Sent link · not booked<span>${esc(OUT[lc.outcome])}${lc.clsName?" ("+esc(lc.clsName)+")":""} · ${esc(lc.by||"")} · ${esc(when(lc.at))}</span></div>`:isRm?`<div class="chead">Taken off the list<span>${esc(rc.by||"")}${rc.at?" · "+esc(when(rc.at)):""}</span></div>`:"";
+    return `<div class="call${sent?" sent":isRm?" dealt":""}">${head}<div><div style="font-weight:700">${esc(f.parentName||parentOf(f))}</div>${tel}<div class="small muted">${esc(f.email||"no email")}</div><div style="margin-top:4px">${rem}</div></div>
       <div class="small">${kids}</div>
       <div><div class="acts">
         <button type="button" class="primary" data-their="${i}" ${okMail&&f.kids.some(k=>k.next)?"":"disabled"}>Send link: their class</button>
@@ -673,7 +688,7 @@ function renderCalls(){
     try{await logCall(f,"removed");toast("Removed from the call list")}catch(e){toast("Couldn't save")}});
   $("calls").querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{const f=fam(b.dataset.restore);try{await logCall(f,"restored");toast("Back on the call list")}catch(e){toast("Couldn't save")}});
 }
-$("callHideDealt").onchange=renderCalls;$("callHideChanging").onchange=renderCalls;
+$("callShowSent").onchange=renderCalls;$("callShowRemoved").onchange=renderCalls;$("callHideChanging").onchange=renderCalls;
 
 Hub.gate(load);
 Hub.tooltips();

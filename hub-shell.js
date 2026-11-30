@@ -42,12 +42,20 @@ const ICONS = {
   send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6"/>'
 };
 const icon = (k, cls) => `<svg class="${cls || "ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
 const all = PAGES.flatMap(g => g.items);
 const page = all.find(p => p.href === here) || (here === "staffing.html" ? {href: here, name: "Staffing", desc: "The old cover page and the pay scale (Wages)."} : all[0]);
+const TEAM = PAGES.find(g => g.group === "Team").items.includes(page) || here === "staffing.html";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
 function build(){
@@ -59,7 +67,7 @@ function build(){
   const top = document.createElement("header");
   top.id = "hubTop";
   top.innerHTML = `<button type="button" class="menu-btn" id="hubMenuBtn" aria-label="Menu" aria-expanded="false">${icon("menu")}</button>
-    <a class="hub-brand" href="index.html"><img src="saadi-logo-white.png" alt="SAADI Gymnastics" width="34" height="32"><span><b>SAADI</b> Business Hub</span></a>
+    <a class="hub-brand" href="index.html"><span class="tile"><img src="saadi-logo-white.png" alt="SAADI Gymnastics" width="24" height="23"></span><span><b>SAADI</b> <span class="prod">${TEAM ? "Team" : "Business Hub"}</span></span></a>
     <span class="top-page">${esc(page.name)}</span><span class="top-right" id="hubTopRight"></span>`;
   document.body.prepend(top);
 
@@ -78,7 +86,7 @@ function build(){
   // page heading: name, one line about the page, and the page's own controls
   const head = document.createElement("div");
   head.className = "page-head";
-  head.innerHTML = `<div class="ph-text"><h1>${esc(page.name === "Today" ? "Today" : page.name)}</h1><p>${esc(page.desc)}</p></div><div class="ph-actions" id="hubActions"></div>`;
+  head.innerHTML = `<div class="ph-text"><h1>${esc(page.name === "Today" ? "Today" : page.name)}${page.desc ? ` <button type="button" class="info" data-pop="${esc(page.desc)}" aria-label="About this page">${icon("info", "ic sm")}</button>` : ""}</h1></div><div class="ph-actions" id="hubActions"></div>`;
   const actions = head.querySelector("#hubActions"), right = top.querySelector("#hubTopRight");
 
   // Lock goes in the top bar; the page's other controls go in the heading
@@ -92,6 +100,55 @@ function build(){
   const hold = document.createElement("div"); hold.hidden = true; hold.id = "oldHeader";
   old.parentNode.insertBefore(head, old);
   hold.appendChild(old); document.body.appendChild(hold);
+  polish();
+}
+
+/* ---------- polish: help text behind (i), KPI tiles with icons that take you somewhere ---------- */
+function polish(){
+  // <p data-help> paragraphs become an (i) next to the panel's heading (or a small "How this works" link if it has none)
+  document.querySelectorAll("[data-help]").forEach(p => {
+    const panel = p.closest(".panel, section") || p.parentNode, h = panel && panel.querySelector("h2, h3");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "info"; b.setAttribute("aria-label", "How this works"); b.dataset.popHtml = "1";
+    b._html = p.innerHTML; b.innerHTML = icon("info", "ic sm");
+    if (h && h.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) { h.appendChild(document.createTextNode(" ")); h.appendChild(b); }
+    else { b.classList.add("info-link"); b.innerHTML += `<span>${esc(p.dataset.help || "How this works")}</span>`; p.parentNode.insertBefore(b, p); }
+    p.hidden = true;
+  });
+  // KPI tiles: an icon from what they count; data-go="#id" makes the tile take you there (a checkbox gets ticked)
+  const pick = t => /sick/.test(t) ? "heart" : /holiday|leave|off\b/.test(t) ? "sun" : /waiting|nobody|offered/.test(t) ? "clock" : /check|never/.test(t) ? "alert"
+    : /covered|signed in/.test(t) ? "check" : /notification/.test(t) ? "bell" : /hours/.test(t) ? "clock" : /people|staff/.test(t) ? "people" : "chart";
+  document.querySelectorAll(".kpi").forEach(k => {
+    if (k.querySelector(".kic")) return;
+    const s = k.querySelector(".s"); if (!s) return;
+    k.insertAdjacentHTML("afterbegin", `<span class="kic">${icon(pick(s.textContent.toLowerCase()), "ic sm")}</span>`);
+    if (k.dataset.go) { k.tabIndex = 0; k.setAttribute("role", "button"); }
+  });
+}
+let pop = null;
+function closePop(){ if (pop) { pop.remove(); pop = null; } }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button.info");
+  if (b) { e.preventDefault(); const was = pop && pop._for === b; closePop(); if (was) return;
+    pop = document.createElement("div"); pop.className = "help-pop"; pop._for = b;
+    if (b.dataset.popHtml) pop.innerHTML = b._html; else pop.textContent = b.dataset.pop;
+    document.body.appendChild(pop);
+    const r = b.getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
+    pop.style.width = w + "px"; pop.style.left = Math.max(12, Math.min(r.left - 12, innerWidth - w - 12)) + "px"; pop.style.top = (r.bottom + 8 + scrollY) + "px";
+    return; }
+  if (pop && !e.target.closest(".help-pop")) closePop();
+  const k = e.target.closest(".kpi[data-go]");
+  if (k) goTo(k.dataset.go);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closePop();
+  const k = e.target.closest && e.target.closest(".kpi[data-go]");
+  if (k && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goTo(k.dataset.go); }
+});
+function goTo(sel){
+  const t = document.querySelector(sel); if (!t) return;
+  if (t.type === "checkbox") { if (!t.checked) { t.checked = true; t.dispatchEvent(new Event("change", {bubbles: true})); t.dispatchEvent(new Event("input", {bubbles: true})); } }
+  (t.closest(".panel") || t).scrollIntoView({behavior: "smooth", block: "start"});
 }
 
 /* ---------- live counts on the menu ---------- */

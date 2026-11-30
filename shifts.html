@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=13" defer></script>
+<link rel="stylesheet" href="hub.css?v=2">
+<script src="hub-shell.js?v=14" defer></script>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kpi .v{font-family:var(--display);font-size:34px;font-weight:700;line-height:1}
@@ -44,16 +44,16 @@ button.ok{background:#1e7a3a;border-color:#1e7a3a;color:#fff}button.no{backgroun
 
   <main class="wrap needs-auth" id="main" hidden>
     <div class="kpis">
-      <div class="kpi bad"><span class="v" id="kHas">–</span><span class="s">waiting for you to choose</span></div>
-      <div class="kpi"><span class="v" id="kWait">–</span><span class="s">offered, nobody yet</span></div>
-      <div class="kpi good"><span class="v" id="kDone">–</span><span class="s">covered in the last 30 days</span></div>
+      <div class="kpi bad" data-go="#secOpen"><span class="v" id="kHas">–</span><span class="s">waiting for you to choose</span></div>
+      <div class="kpi" data-go="#secOpen"><span class="v" id="kWait">–</span><span class="s">offered, nobody yet</span></div>
+      <div class="kpi good" data-go="#secDone"><span class="v" id="kDone">–</span><span class="s">covered in the last 30 days</span></div>
     </div>
-    <section class="panel">
+    <section class="panel" id="secOpen">
       <h2 style="margin-top:0">Open offers</h2>
-      <p class="small muted">Staff who say "I can do this" in SAADI Team appear here. Give the shift to one person and the rota updates straight away; everyone is told. To offer a new shift, click a red shift on the <a href="rota.html">Rota</a>.</p>
+      <p class="small muted" data-help>Staff who say "I can do this" in SAADI Team appear here. Give the shift to one person and the rota updates straight away; everyone is told. To offer a new shift, click a red shift on the <a href="rota.html">Rota</a>.</p>
       <div id="open"></div>
     </section>
-    <section class="panel">
+    <section class="panel" id="secDone">
       <h2 style="margin-top:0">Decided</h2>
       <div id="done"></div>
     </section>

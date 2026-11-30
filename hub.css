@@ -1,6 +1,7 @@
 /* SAADI Business Hub: shared look (matches the Class Capacity page) */
 :root{
-  --bg:#f6f4f6; --surface:#ffffff; --surface-2:#f0eaef; --ink:#1d1a1f; --muted:#6b6470; --line:#e2dbe1;
+  --bg:#f6f6f8; --surface:#ffffff; --surface-2:#f2f0f4; --ink:#1b1820; --muted:#6a6572; --line:#e7e4ea;
+  --shadow:0 1px 2px rgba(24,18,30,.04),0 2px 10px rgba(24,18,30,.05); --shadow-lg:0 10px 34px rgba(24,18,30,.12);
   --brand:#f20779; --brand-ink:#ffffff; --accent:#d4066a; --accent-ink:#ffffff;
   --good:#12917f; --warn:#e07b12; --bad:#c8242e; --good-bg:#def3ef; --warn-bg:#fcecd9; --bad-bg:#fbe2e3;
   --none:#a59eaa; --none-bg:#efebef;
@@ -150,3 +151,49 @@ body.shell{padding:76px 20px 48px}
 @media (max-width:480px){#hubTop .lock-btn span{display:none}}
 .page-head .ph-actions label,.page-head .ph-actions .me,.page-head .ph-actions .who{color:var(--ink)!important}
 .page-head .ph-actions button:not(.primary){background:var(--surface);color:var(--ink);border-color:var(--line)}
+
+/* ---------- premium layer (Dec 2026): calm frame, pink only for actions; cards; KPI tiles; (i) help ---------- */
+#hubTop{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:none}
+.hub-brand{color:var(--ink);font-size:17px;gap:11px}
+.hub-brand .tile{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#ff2b8e,#d4066a);display:grid;place-items:center;box-shadow:0 3px 10px rgba(212,6,106,.32);flex:none}
+.hub-brand .tile img{width:24px;height:auto}
+.hub-brand b{font-weight:700;letter-spacing:.06em}
+.hub-brand .prod{font-weight:500;color:var(--muted)}
+#hubTop button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px}
+#hubTop button:hover{border-color:var(--accent);background:var(--surface);color:var(--accent)}
+.top-page{color:var(--ink)}
+#hubSide{background:var(--surface);padding:16px 12px}
+#hubSide a{font-weight:500;color:color-mix(in srgb,var(--ink) 88%,transparent);position:relative}
+#hubSide a[aria-current=page]{background:color-mix(in srgb,var(--brand) 8%,transparent);color:var(--accent);font-weight:650}
+#hubSide a[aria-current=page]::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.side-group{font-size:11px;letter-spacing:.14em;padding:18px 12px 6px}
+.page-head{border-bottom:0;padding-bottom:4px}
+.ph-text h1{font-size:32px;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
+.panel{border-radius:16px;box-shadow:var(--shadow);border-color:var(--line);padding:20px 22px}
+button{border-radius:10px;transition:border-color .12s,background .12s,color .12s,box-shadow .12s}
+button.primary,button.go{box-shadow:0 2px 6px rgba(212,6,106,.22)}
+select,input[type=date],input[type=text],input[type=search],input[type=password],input[type=email],input[type=tel],input[type=number],input[type=time],textarea{border-radius:10px;border-color:var(--line);transition:border-color .12s,box-shadow .12s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+td,th{font-variant-numeric:tabular-nums}
+/* KPI tiles */
+.kpi{border-radius:16px;box-shadow:var(--shadow);padding:16px 18px 14px;position:relative;gap:4px;min-height:96px;justify-content:flex-end}
+.kpi .v{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .s{font-weight:500;padding-right:30px}
+.kpi .kic{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted)}
+.kpi.bad .kic{background:var(--bad-bg);color:var(--bad)} .kpi.good .kic{background:var(--good-bg);color:var(--good)} .kpi.warn .kic{background:var(--warn-bg);color:var(--warn)}
+.kpi[data-go]{cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
+.kpi[data-go]:hover,.kpi[data-go]:focus-visible{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.kpi[data-go] .s::after{content:"  →";opacity:0;transition:opacity .14s}
+.kpi[data-go]:hover .s::after{opacity:1}
+/* (i) help */
+button.info{border:0;background:transparent;padding:2px;border-radius:99px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-weight:500;font-size:13px;font-family:var(--body)}
+button.info:hover{color:var(--accent);background:var(--surface-2)}
+button.info.info-link{padding:4px 8px 4px 4px;align-self:flex-start}
+.help-pop{position:absolute;z-index:80;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:12px 14px;font-size:14px;line-height:1.5}
+.help-pop a{color:var(--accent)}
+/* sign-in card */
+.panel.auth{box-shadow:var(--shadow-lg);padding:30px 28px;border-radius:20px}
+.panel.auth::before{content:"";display:block;width:56px;height:56px;border-radius:16px;margin:0 auto 6px;background:url(saadi-logo-white.png) center/36px auto no-repeat,linear-gradient(145deg,#ff2b8e,#d4066a);box-shadow:0 6px 18px rgba(212,6,106,.3)}
+.panel.auth>h2{text-align:center}
+.panel.auth>p.muted{text-align:center}
+@media (prefers-reduced-motion:reduce){.kpi[data-go]{transition:none}.kpi[data-go]:hover{transform:none}}

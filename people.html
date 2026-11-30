@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=13" defer></script>
+<link rel="stylesheet" href="hub.css?v=2">
+<script src="hub-shell.js?v=14" defer></script>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -150,7 +150,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
           <section class="panel psec pd" id="sWork"><h3>Working days and classes</h3>
             <div id="pDays"></div>
             <h3 style="margin-top:16px">On the rota <span class="small muted" style="font-weight:400" id="pTermLine"></span></h3>
-            <p class="small muted" style="margin:0 0 6px">Classes running in their working hours. Tick the ones they'll do: they go on the rota every week from <b id="pFrom"></b>. Classes with nobody on that suit their band are ticked for you.</p>
+            <p class="small muted" data-help style="margin:0 0 6px">Classes running in their working hours. Tick the ones they'll do: they go on the rota every week from <b id="pFrom"></b>. Classes with nobody on that suit their band are ticked for you.</p>
             <div class="sl" id="pSlots"></div>
           </section>
           <section class="panel psec pd" id="sHol"><h3>Holiday and absence</h3>

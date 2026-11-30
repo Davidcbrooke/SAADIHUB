@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=13" defer></script>
+<link rel="stylesheet" href="hub.css?v=2">
+<script src="hub-shell.js?v=14" defer></script>
 <style>
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
@@ -52,14 +52,14 @@ dialog label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-we
 
     <section class="panel" id="pSign">
       <div class="bar" style="justify-content:space-between"><h2 style="margin:0">Contracts and documents to sign</h2><button type="button" class="go" id="bSend">+ Send a document to sign</button></div>
-      <p class="small muted">Upload a PDF for one member of staff. They read and sign it on their phone in SAADI Team, then you counter-sign. The finished PDF has a signing certificate (names, signatures, times, IP addresses and a fingerprint proving it wasn't changed).</p>
+      <p class="small muted" data-help>Upload a PDF for one member of staff. They read and sign it on their phone in SAADI Team, then you counter-sign. The finished PDF has a signing certificate (names, signatures, times, IP addresses and a fingerprint proving it wasn't changed).</p>
       <div style="overflow-x:auto"><table class="t"><thead><tr><th>Person</th><th>Document</th><th>Status</th><th>Sent</th><th></th></tr></thead><tbody id="signRows"></tbody></table></div>
       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showDone"> Show finished and withdrawn</label>
     </section>
 
     <section class="panel" id="pCompany" hidden>
       <div class="bar" style="justify-content:space-between"><h2 style="margin:0">Company documents</h2><button type="button" class="go" id="bUpload">+ Upload a document</button></div>
-      <p class="small muted">Everyone on the staff list can see these in SAADI Team and ticks "I've read and understood". Uploading a new version asks everyone to read it again.</p>
+      <p class="small muted" data-help>Everyone on the staff list can see these in SAADI Team and ticks "I've read and understood". Uploading a new version asks everyone to read it again.</p>
       <div style="overflow-x:auto"><table class="t"><thead><tr><th>Document</th><th>Type</th><th>Version</th><th>Read</th><th></th></tr></thead><tbody id="coRows"></tbody></table></div>
       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px" id="weeklyWrap"><input type="checkbox" id="weekly"> Every Monday, email each person a list of what they still haven't read (owners can change this)</label>
       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="showArch"> Show archived</label>

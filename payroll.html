@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=13" defer></script>
+<link rel="stylesheet" href="hub.css?v=2">
+<script src="hub-shell.js?v=14" defer></script>
 <style>
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -59,23 +59,23 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
         <button type="button" id="bShifts">⬇ Every shift (CSV)</button>
         <button type="button" class="go" id="bLock">Mark as sent to payroll</button>
       </div>
-      <p class="small muted" style="margin:10px 0 0">Hours worked come from the rota (after every change and cover), less any day they were on holiday, on leave or off sick. Holiday is what was deducted, split across months, checked against their allowance. Sickness lists the days they were due to work, for SSP. QuickBooks Advanced Payroll applies the pay rates and works out SSP.</p>
+      <p class="small muted" data-help="How these figures are worked out" style="margin:10px 0 0">Hours worked come from the rota (after every change and cover), less any day they were on holiday, on leave or off sick. Holiday is what was deducted, split across months, checked against their allowance. Sickness lists the days they were due to work, for SSP. QuickBooks Advanced Payroll applies the pay rates and works out SSP.</p>
       <div id="lockLine" style="margin-top:10px"></div>
     </div>
 
     <div class="kpis">
-      <div class="kpi"><span class="v" id="kPeople">–</span><span class="s">people to pay</span></div>
+      <div class="kpi" data-go="#secAll"><span class="v" id="kPeople">–</span><span class="s">people to pay</span></div>
       <div class="kpi"><span class="v" id="kHours">–</span><span class="s">hours to pay (hourly staff)</span></div>
       <div class="kpi"><span class="v" id="kHol">–</span><span class="s">holiday (hours)</span></div>
-      <div class="kpi bad"><span class="v" id="kSick">–</span><span class="s">sick days (SSP)</span></div>
-      <div class="kpi"><span class="v" id="kFlags">–</span><span class="s">things to check</span></div>
+      <div class="kpi bad" data-go="#secAll"><span class="v" id="kSick">–</span><span class="s">sick days (SSP)</span></div>
+      <div class="kpi warn" data-go="#onlyFlags"><span class="v" id="kFlags">–</span><span class="s">things to check</span></div>
     </div>
 
-    <section class="panel">
+    <section class="panel" id="secAll">
       <div class="bar" style="justify-content:space-between"><h2 style="margin:0">Everyone</h2>
         <div class="bar"><label class="small"><input type="checkbox" id="onlyFlags"> Only ones to check</label><input type="search" id="q" placeholder="Search" style="max-width:200px"></div></div>
       <div style="overflow-x:auto;max-height:70vh"><table class="t"><thead><tr><th>Name</th><th class="n">Rota hours</th><th class="n">Extra</th><th class="n">Worked</th><th class="n">Holiday</th><th class="n" title="Worked + extra + holiday (in hours): how SAADI pays hourly staff, e.g. Alicia October 24h + 4h holiday = 28h paid">Hours to pay</th><th class="n">Holiday left</th><th class="n">Sick days</th><th class="n">Other leave</th><th>Check</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="muted">Working it out…</td></tr></tbody></table></div>
-      <p class="small muted">Click a row to see their month day by day and add extra hours that aren't on the rota (training, events, admin).</p>
+      <p class="small muted" data-help>Click a row to see their month day by day and add extra hours that aren't on the rota (training, events, admin).</p>
     </section>
 
     <section class="panel" id="detail" hidden>
@@ -96,7 +96,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--accent
         <label class="small">Holiday year starts in <select id="sYear"></select></label>
         <button type="button" id="sSave">Save settings</button>
       </div>
-      <p class="small muted">E.g. day 1 = calendar month; day 26 = 26th to 25th. Owners can change these.</p>
+      <p class="small muted" data-help>E.g. day 1 = calendar month; day 26 = 26th to 25th. Owners can change these.</p>
     </section>
   </main>
 </div>

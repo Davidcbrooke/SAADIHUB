@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="hub.css">
-<script src="hub-shell.js?v=13" defer></script>
+<link rel="stylesheet" href="hub.css?v=2">
+<script src="hub-shell.js?v=14" defer></script>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -55,12 +55,12 @@ button.go{background:#c6152e;border-color:#c6152e;color:#fff;font-weight:700;pad
       <div class="kpi"><span class="v" id="kAll">–</span><span class="s">staff</span></div>
       <div class="kpi good"><span class="v" id="kIn">–</span><span class="s">have signed in to the app</span></div>
       <div class="kpi good"><span class="v" id="kPush">–</span><span class="s">have notifications on</span></div>
-      <div class="kpi bad"><span class="v" id="kNever">–</span><span class="s">never signed in</span></div>
+      <div class="kpi bad" data-go="#secSend"><span class="v" id="kNever">–</span><span class="s">never signed in</span></div>
     </div>
 
-    <section class="panel">
+    <section class="panel" id="secSend">
       <h2 style="margin-top:0">Send to staff</h2>
-      <p class="small muted">Each person gets it as an alert in SAADI Team, a phone notification (if they've switched them on) and an email from reception@.</p>
+      <p class="small muted" data-help>Each person gets it as an alert in SAADI Team, a phone notification (if they've switched them on) and an email from reception@.</p>
       <div class="kinds">
         <label><input type="radio" name="kind" value="app" checked><span>📲 The SAADI Team app link<small>Opens the "Get the app" page: install on iPhone or Android, sign in, turn on notifications.</small></span></label>
         <label><input type="radio" name="kind" value="note"><span>✉️ A message<small>Anything else: a reminder, news, a change to the timetable.</small></span></label>
@@ -85,7 +85,7 @@ button.go{background:#c6152e;border-color:#c6152e;color:#fff;font-weight:700;pad
       <p class="small bad" id="msg"></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="secSent">
       <h2 style="margin-top:0">Sent</h2>
       <div id="hist"><p class="muted">Nothing sent yet.</p></div>
     </section>

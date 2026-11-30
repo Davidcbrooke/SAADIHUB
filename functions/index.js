@@ -25,7 +25,11 @@ setGlobalOptions({ region: "europe-west2", maxInstances: 5 });
 const BREATHE_API_KEY = defineSecret("BREATHE_API_KEY");
 const BREVO_API_KEY = defineSecret("BREVO_API_KEY");
 
-const SENDER = { name: "SAADI Team", email: "reception@saadigymnastics.co.uk" };
+/* The test copy (Firebase project saadi-team-dev) runs this same code with made-up staff:
+   its emails say [TEST], links go to the test site, files go in its own bucket, and Breathe is never read. */
+const PROJECT = process.env.GCLOUD_PROJECT || (JSON.parse(process.env.FIREBASE_CONFIG || "{}").projectId) || "";
+const DEV = PROJECT === "saadi-team-dev";
+const SENDER = { name: DEV ? "SAADI Team (TEST)" : "SAADI Team", email: "reception@saadigymnastics.co.uk" };
 const ROLES = ["staff", "manager", "owner"];
 const sha = s => crypto.createHash("sha256").update(String(s)).digest("hex");
 const norm = e => String(e || "").trim().toLowerCase();
@@ -106,7 +110,7 @@ async function sendMail(to, name, subject, html) {
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY.value(), "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: SENDER, to: [{ email: to, name }], subject, htmlContent: html, tags: ["saadi-team"] })
+    body: JSON.stringify({ sender: SENDER, to: [{ email: to, name }], subject: (DEV ? "[TEST] " : "") + subject, htmlContent: html, tags: [DEV ? "saadi-team-dev" : "saadi-team"] })
   });
   if (!r.ok) throw new Error("Brevo " + r.status + " " + (await r.text()).slice(0, 200));
 }
@@ -168,7 +172,7 @@ exports.verifyCode = onCall(async req => {
 
 /* ------------------------------------------------------------------ notifications
    Email (Brevo, from reception@) + phone push (FCM) to a person. Never includes health details. */
-const HUB = "https://hub.saadigymnastics.co.uk/";
+const HUB = DEV ? "https://saadi-team-dev.web.app/" : "https://hub.saadigymnastics.co.uk/";
 const fmtDay = s => s ? new Date(s + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "";
 const dates = (a, b) => !b || a === b ? fmtDay(a) : `${fmtDay(a)} – ${fmtDay(b)}`;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -399,7 +403,7 @@ exports.shiftNotify = onDocumentCreated({ document: "shiftNotices/{id}", secrets
 /* ------------------------------------------------------------------ documents: contracts to sign + company documents
    Files live in a private London bucket that only this server can open. Every download goes through docGet, which
    checks who is asking. Signing is done here (not in the browser) so the record of who/when/where can't be faked. */
-const DOCS_BUCKET = "saadi-team-docs-643022190115";
+const DOCS_BUCKET = DEV ? "saadi-team-dev-docs" : "saadi-team-docs-643022190115";
 const bucket = () => admin.storage().bucket(DOCS_BUCKET);
 const sha256 = buf => crypto.createHash("sha256").update(buf).digest("hex");
 const MAX_PDF = 7 * 1024 * 1024;
@@ -651,6 +655,7 @@ const status = s => (/ex-employee/i.test(s || "") ? "leaver" : /pending leaver/i
 const FIRST_ROLES = { owner: ["david brooke", "melanie sach"], manager: ["derek trotter"] };
 
 async function runBreatheSync(key) {
+  if (DEV || !key || key === "off") return { skipped: "Breathe is not used here", changed: 0 };
   const started = Date.now();
   const [emps, absences, requests, sick, patterns, allowances] = [
     await breatheAll("employees", key), await breatheAll("absences", key), await breatheAll("leave_requests", key),

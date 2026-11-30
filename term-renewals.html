@@ -22,6 +22,11 @@
 .big .v{font-family:var(--display);font-size:64px;font-weight:700;line-height:1}
 .big .v.good{color:var(--good)}.big .v.warn{color:var(--warn)}.big .v.bad{color:var(--bad)}
 .ring{display:flex;gap:16px;align-items:center}
+.split{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.split .sa{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.split .sa b{font-size:14px}.split .sa .p{font-family:var(--display);font-size:26px;font-weight:700;line-height:1}
+.split .sa .p.good{color:var(--good)}.split .sa .p.warn{color:var(--warn)}.split .sa .p.bad{color:var(--bad)}
+.split .sa .abar{grid-column:1/-1;height:8px}.split .sa small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
 .areas{display:flex;flex-direction:column;gap:12px}
 .arow{display:grid;grid-template-columns:120px 1fr 120px;gap:12px;align-items:center;font-size:14px}
 .abar{height:18px;background:var(--surface-2);border-radius:6px;overflow:hidden;display:flex}
@@ -169,7 +174,7 @@ a.chtel{display:inline-block;font-weight:800;font-size:15px;text-decoration:none
 
 
       <div class="hero" id="overview">
-        <section class="panel big"><span class="eyebrow">Renewed so far</span><span class="v" id="bigPct">–</span><span class="muted" id="bigSub"></span></section>
+        <section class="panel big"><span class="eyebrow">Renewed so far</span><span class="v" id="bigPct">–</span><span class="muted" id="bigSub"></span><div class="split" id="bigSplit"></div></section>
         <div class="kpis" id="kpis"></div>
 
       </div>
@@ -422,6 +427,7 @@ function render(){
   $("asOf").textContent="Bookings as of "+new Date(R.at).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" (from JustGo)";
   $("bigPct").textContent=pct(R.rate);$("bigPct").className="v "+tone(R.rate);
   $("bigSub").innerHTML=`<b>${R.renewed}</b> of <b>${R.kids}</b> children on a termly place this term have booked for next term`;
+  $("bigSplit").innerHTML=R.areas.filter(a=>a.eligible).map(a=>{const r=a.renewed/a.eligible;return `<div class="sa"><b>${esc(a.area)}</b><span class="p ${tone(r)}">${pct(r)}</span><div class="abar"><i style="width:${r*100}%;background:${toneVar(r)}"></i></div><small>${a.renewed} of ${a.eligible} booked</small></div>`}).join("");
   const left=R.kids-R.renewed,famLeft=R.families.length,start=R.next.length?fmtDay(R.next.map(t=>t.start).sort()[0]):"";
   const daysTo=R.next.length?Math.ceil((new Date(R.next.map(t=>t.start).sort()[0])-new Date())/864e5):NaN;
   $("kpis").innerHTML=[[left,"children still to book",left?"bad":"good"],[famLeft,"families to remind",""],[R.nextBooked,"places booked for next term",""],[ST?ST.counts.leaving||0:0,"leaving (form or told us)","bad"],[ST?ST.counts.changing||0:0,"asked for a class change","warn"],[R.newToNext,"new children booked for next term","good"],[isFinite(daysTo)?Math.max(0,daysTo):"–",`days until next term (${start})`,""]]

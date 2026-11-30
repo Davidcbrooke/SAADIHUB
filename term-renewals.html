@@ -84,6 +84,8 @@ input[type=text]{width:100%}
 .calls{display:flex;flex-direction:column;gap:10px}
 .call{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(220px,1.4fr) minmax(250px,1.3fr);gap:12px;align-items:start}
 .call.dealt{opacity:.6}
+.call .sorted{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:var(--good);background:var(--good-bg);border:1px solid var(--good);border-radius:999px;padding:2px 9px}
+a.chtel{display:inline-block;font-weight:800;font-size:15px;text-decoration:none;color:var(--accent,#d4066a);white-space:nowrap;margin:2px 0}
 .call .tel{font-size:18px;font-weight:800;text-decoration:none;color:var(--accent,#d4066a);white-space:nowrap}
 .call .acts{display:flex;flex-wrap:wrap;gap:6px}
 .call .acts button{font-size:13px}
@@ -242,7 +244,7 @@ input[type=text]{width:100%}
           <label class="row" style="gap:6px"><input type="checkbox" id="callHideDealt" checked> Hide families already sorted by phone (link sent, leaving or removed)</label>
           <label class="row" style="gap:6px"><input type="checkbox" id="callHideChanging" checked> Hide families who've asked for a class change (they're in Class change requests)</label></div></div>
         <div class="calls" id="calls"></div>
-        <p class="hint">Ring each family, then press what happened. <b>Send link: their class</b> emails the booking link for next term's matching class straight away. <b>Send link: different class</b> lets you pick another class for their school year, then emails that link. <b>Leaving</b> takes them off the list and out of the figures. <b>No answer</b> keeps them on the list so someone can try again. <b>Remove from list</b> takes them off the call list only (no email, figures unchanged); untick "Hide families already sorted" and press <b>Put back on list</b> to undo. Every call is saved with who rang and when, so nobody calls twice. Phone numbers come from JustGo with the morning sync. Call notes are deleted automatically after 6 months.</p>
+        <p class="hint">Ring each family, then press what happened. <b>Send link: their class</b> emails the booking link for next term's matching class straight away. <b>Send link: different class</b> lets you pick another class for their school year, then emails that link. <b>Leaving</b> takes them off the list and out of the figures. <b>No answer</b> keeps them on the list so someone can try again. <b>Remove from list</b> takes them off the call list only (no email, figures unchanged); untick "Hide families already sorted" and press <b>Put back on list</b> to undo. Every call is saved with who rang and when, so nobody calls twice. <b>Faded cards</b> are families already sorted by phone (the green line says how); they only show when "Hide families already sorted" is unticked. <b>Families who book drop off this list automatically</b>, but only after someone presses <b>Send to SAADI Hub</b> in JustGo (the time is shown at the top). Phone numbers come from JustGo with the same sync. Call notes are deleted automatically after 6 months.</p>
       </section>
 
       <section class="panel fold" id="classPanel">
@@ -357,6 +359,10 @@ function renderStatus(){
   const whenMs=a=>{const m=String(a||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+(m[6]||0)).getTime():0};
   rows.sort((a,b)=>whenMs(b.ch.at)-whenMs(a.ch.at));
   const live=rows.filter(r=>!removed[r.rk]);
+  // Phone number from JustGo (the child's register entry, or any child on the same email).
+  const phones={};R.per.forEach(c=>c.kids.forEach(k=>{const e=String(k.email||"").toLowerCase();if(e&&k.phone&&!phones[e])phones[e]=k.phone}));
+  const phoneOf=(ch,ck)=>(ck.kid&&ck.kid.phone)||phones[String(ch.email||"").toLowerCase()]||"";
+  const telHtml=p=>p?`<a class="chtel" href="tel:${esc(p.replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`:'<div><span class="pill warn">No phone in JustGo</span></div>';
   $("chNote").innerHTML=(live.length?`${live.length} child${live.length===1?"":"ren"} · ${live.filter(r=>r.ck.options.some(o=>o.free>0)).length} with a space now`:"")+(hidden.length?` · <a href="#" id="chShowRm">${showRemoved?"Hide":"Show"} ${hidden.length} removed</a>`:"");
   if($("chShowRm"))$("chShowRm").onclick=e=>{e.preventDefault();showRemoved=!showRemoved;render()};
   $("chBody").innerHTML=rows.map(({ch,ck,rk},i)=>{const k=ck.kid,of=offered(ch.email,ck.name),isRm=!!removed[rk];
@@ -370,7 +376,7 @@ function renderStatus(){
         return o.free>0?` <button type="button" class="primary" data-offer="${i}:${j}">Send offer</button>`:` <button type="button" data-offer="${i}:${j}" data-full="1">Send link anyway</button>`})()}</div>`}).join("")+(ck.otherAge?`<div class="small" style="color:var(--warn)">No ${esc(yrsTxt(ck.years))} class on the requested day${ck.options.length>1?"s":""}: these are for a different age group, so check before offering.</div>`:"")+(ck.otherTime?`<div class="small" style="color:var(--warn)">No class for ${esc(yrsTxt(ck.years))} at the requested time${ck.options.length>1?"s":""}: these are ${esc(yrsTxt(ck.years))} classes on the requested day${ck.options.length>1?"s":""} at other times.</div>`:"")+(ck.yearsKnown?"":'<div class="small" style="color:var(--warn)">Couldn\'t tell this child\'s school year: check the class suits them.</div>')
       :ck.noRequest?"":`<span class="muted small">No ${esc(yrsTxt(ck.years))} class next term on the requested days.</span>`);
     const rmBtn=isRm?`<div><span class="pill none">Removed ${esc(fmtD(removed[rk]))}</span> <button type="button" class="rmbtn" data-restore="${esc(rk)}">Put back on list</button></div>`:`<div><button type="button" class="rmbtn" data-remove="${esc(rk)}">Remove from list</button></div>`;
-    return `<tr${isRm?' style="opacity:.55"':""}><td><b>${esc(ck.name)}</b>${ck.renewed?' <span class="pill good">Already booked</span>':""}${of?` <span class="pill warn">Offered ${new Date(of).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span>`:""}<div class="small muted">${now}</div><div class="small muted">${esc(ch.email)}</div>${repliedHtml(ch)}${rmBtn}</td>
+    return `<tr${isRm?' style="opacity:.55"':""}><td><b>${esc(ck.name)}</b>${ck.renewed?' <span class="pill good">Already booked</span>':""}${of?` <span class="pill warn">Offered ${new Date(of).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span>`:""}<div class="small muted">${now}</div>${telHtml(phoneOf(ch,ck))}<div class="small muted">${esc(ch.email)}</div>${repliedHtml(ch)}${rmBtn}</td>
       <td class="small">${esc(ch.reqText||"")}${ch.borrowed?`<div class="muted">Using the family's later request: ${esc(ch.borrowed)}</div>`:""}</td><td class="small">${esc(ch.notes||"")}</td><td>${opts}</td></tr>`}).join("")||'<tr><td colspan="4" class="muted">No class change requests yet.</td></tr>';
   $("chBody").querySelectorAll("button[data-remove],button[data-restore]").forEach(b=>b.onclick=async()=>{
     const k=b.dataset.remove||b.dataset.restore,put=!!b.dataset.restore;b.disabled=true;
@@ -596,6 +602,10 @@ const callsFor=f=>calls.filter(c=>c.key===f.key).sort((a,b)=>(b.at||0)-(a.at||0)
 // "Remove from list" takes a family off the call list without changing the figures; "Put back on list" undoes it (the latest one counts).
 const removed=f=>{const r=callsFor(f).find(c=>c.outcome==="removed"||c.outcome==="restored");return !!r&&r.outcome==="removed"};
 const dealt=f=>callsFor(f).some(c=>["their","other","leaving"].includes(c.outcome))||removed(f)||(stat[f.key]||{}).status==="leaving";
+// Why a family counts as sorted (the faded cards).
+const sortedWhy=f=>{const c=callsFor(f).find(x=>["their","other","leaving","removed","restored"].includes(x.outcome));
+  if(c&&c.outcome!=="restored")return `✓ Sorted: ${OUT[c.outcome]}${c.clsName?" ("+c.clsName+")":""} · ${c.by||""} · ${when(c.at)}${c.outcome==="their"||c.outcome==="other"?". Not booked in JustGo yet":""}`;
+  if((stat[f.key]||{}).status==="leaving")return "✓ Sorted: told us they're leaving";return ""};
 const OUT={their:"Sent the link to their class",other:"Sent a link to a different class",leaving:"Leaving",noanswer:"No answer",removed:"Removed from the list",restored:"Put back on the list"};
 function callList(all){
   if(!R)return[];
@@ -615,13 +625,14 @@ function optionsFor(k){const ys=k.years||[];return R.cls.filter(n=>n.kind==="n"&
 const typingNote=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches("textarea[data-cnote]"))};
 function renderCalls(){
   if(!R)return;const list=callList(),all=callList(true);
-  $("callNote").textContent=`${all.filter(dealt).length} of ${all.length} sorted · ${all.filter(f=>!f.phone).length} without a phone number`;
+  const hrs=(Date.now()-new Date(R.at))/36e5,ago=hrs<1?"under an hour ago":hrs<48?Math.round(hrs)+" hour"+(Math.round(hrs)===1?"":"s")+" ago":Math.round(hrs/24)+" days ago";
+  $("callNote").innerHTML=`${all.filter(dealt).length} of ${all.length} sorted · ${all.filter(f=>!f.phone).length} without a phone number · <span style="color:var(--${hrs>12?"bad":"muted"})${hrs>12?";font-weight:700":""}">bookings from JustGo ${esc(ago)}${hrs>12?": press Send to SAADI Hub in JustGo before calling":""}</span>`;
   $("calls").innerHTML=list.map((f,i)=>{const h=callsFor(f),last=h[0],isDealt=dealt(f),okMail=/@/.test(f.email||"");
     const tel=f.phone?`<a class="tel" href="tel:${esc(f.phone.replace(/[^\d+]/g,""))}">📞 ${esc(f.phone)}</a>`:'<span class="pill warn">No phone in JustGo</span>';
     const kids=f.kids.map(k=>`<div><b>${esc(k.first)} ${esc(k.last)}</b>: ${esc(clsLab(k.cur))}${k.next?`<div class="small muted">Next term: ${esc(clsLab(k.next))} · ${freeIn(k.next)?freeIn(k.next)+" free":"full"}</div>`:'<div class="small" style="color:var(--warn)">No matching class next term</div>'}</div>`).join("");
     const rem=[["first","First"],["final","Final"]].map(([k,l])=>sentOf(f,k)?`<span class="pill none">${l} reminder ✓</span>`:"").join(" ");
     const pick=picking.has(f.key)?`<div class="pick">${f.kids.map((k,j)=>`<select data-pk="${i}:${j}"><option value="">${esc(k.first)}: choose a class…</option>${optionsFor(k).map(n=>`<option value="${n.g}">${esc(clsLab(n))} · ${freeIn(n)?freeIn(n)+" free":"full"}</option>`).join("")}</select>`).join("")}<button type="button" class="primary" data-sendother="${i}">Send</button></div>`:"";
-    return `<div class="call${isDealt?" dealt":""}"><div><div style="font-weight:700">${esc(f.parentName||parentOf(f))}</div>${tel}<div class="small muted">${esc(f.email||"no email")}</div><div style="margin-top:4px">${rem}</div></div>
+    return `<div class="call${isDealt?" dealt":""}"><div><div style="font-weight:700">${esc(f.parentName||parentOf(f))}</div>${tel}<div class="small muted">${esc(f.email||"no email")}</div><div style="margin-top:4px">${rem}</div>${isDealt?`<div class="sorted">${esc(sortedWhy(f))}</div>`:""}</div>
       <div class="small">${kids}</div>
       <div><div class="acts">
         <button type="button" class="primary" data-their="${i}" ${okMail&&f.kids.some(k=>k.next)?"":"disabled"}>Send link: their class</button>

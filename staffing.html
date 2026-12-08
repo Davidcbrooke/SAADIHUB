@@ -231,8 +231,13 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
       <p class="small" id="wgUnder" style="margin:8px 0 0;font-weight:700;color:var(--bad)" hidden></p>
       <div class="row" style="margin-top:10px"><button type="button" class="primary" id="wgSaveStaff">Save pay bands and pay</button><span class="small muted" id="wgNote"></span></div>
 
+      <div class="row" style="gap:10px;margin:22px 0 6px"><h3 style="margin:0" id="wgCribTitle">Wages crib sheet</h3><span style="flex:1"></span><button type="button" id="wgCribPrint">Print</button></div>
+      <p class="small muted" style="margin:0">What to pay each hourly person and when: their pay now, their rate when the new pay scale starts, each birthday that moves them up an age column (the rate goes up <b>from the birthday</b>), and the April minimum wage rise. <b>Nobody's pay goes down:</b> if someone is paid more than their band rate, they stay on it (shown as "kept"). Uses <b>saved</b> pay bands and pay.</p>
+      <div style="overflow:auto;margin-top:8px"><table class="pos wg" id="wgCrib"></table></div>
+      <p class="small muted" id="wgCribNote" style="margin:6px 0 0"></p>
+
       <h3 style="margin:22px 0 6px" id="wgCostTitle">Cost of the new pay scale</h3>
-      <p class="small muted" style="margin:0">For a year from the date shown: each person's new pay scale (pay band + top-up, at their age each month) minus what payroll pays them now, times their weekly hours and the weeks worked. Nobody's pay goes down, so a lower rate counts as £0. Uses <b>saved</b> pay bands, pay and hours (press Save pay bands and pay first). Wages only: no employer NI or pension. People aged 22 and over aren't counted, as their pay isn't kept here.</p>
+      <p class="small muted" style="margin:0">For a year from the date shown: each person's new pay scale (pay band + top-up, at their age each day, so a rise counts from the birthday) minus what payroll pays them now, times their weekly hours and the weeks worked. Nobody's pay goes down, so a lower rate counts as £0. Uses <b>saved</b> pay bands, pay and hours (press Save pay bands and pay first). Wages only: no employer NI or pension. People aged 22 and over aren't counted, as their pay isn't kept here.</p>
       <div class="row small" style="gap:8px;margin:8px 0"><label class="row" style="gap:6px">Weeks worked a year <input type="number" id="wgWeeks" min="1" max="52" step="1" style="width:64px"></label><span class="muted">39 = term time</span></div>
       <div id="wgCost"></div>
 
@@ -765,6 +770,7 @@ function renderWages(){
   $("wgUnder").hidden=!under;$("wgUnder").textContent=`⚠ ${under} ${under===1?"person is":"people are"} paid below the legal minimum wage for their age. Put their pay up in payroll now.`;
   $("wgNote").textContent=`${rows.length} shown${nSal?` · ${nSal} salaried staff not shown`:""}${noDob?` · ${noDob} without a date of birth`:""}${unpaid16?` · ${unpaid16} aged 16+ on Band A (unpaid)`:""}`;
   renderHoliday(rows);
+  renderCrib();
   renderCost();
 }
 /* Holiday: 5.6 weeks x usual weekly hours (pro rata by start date), plus 12.07% of overtime hours. */
@@ -878,18 +884,53 @@ function previewImport(text){const box=$("wgImpPrev");IMP=null;
 $("wgImpFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/\.csv$/i.test(f.name)&&f.type!=="text/csv"){$("wgImpPrev").innerHTML='<p style="color:var(--bad)">Choose the CSV download (Download &gt; CSV), not Excel or PDF.</p>';return}
   const r=new FileReader();r.onload=()=>previewImport(r.result);r.readAsText(f)};
 $("wgImpPaste").addEventListener("paste",()=>setTimeout(()=>previewImport($("wgImpPaste").value),0));
+/* ---------- wages crib sheet: what to pay each hourly person, and when it changes ----------
+   From the day the new pay scale starts (or today, once it has) to a year after the next minimum wage change.
+   A rate is the band rate + top-up at the person's age on the day, and never less than what payroll pays them now. */
+const SCALE_START="2027-01-01";
+function renderCrib(){const w=W(),today=Hub.todayIso(),start=today<SCALE_START?SCALE_START:today;
+  const nx=w.nmw.filter(x=>x.from>start).sort((a,b)=>a.from<b.from?-1:1)[0]||null,e0=nx?nx.from:start,end=addDays(String(+e0.slice(0,4)+1)+e0.slice(4),-1);
+  const dm=d=>pretty(d,{day:"numeric",month:"short"}),dmy=d=>pretty(d,{day:"numeric",month:"short",year:"numeric"});
+  const sal=w.salaried||{},hid=w.hidden||{};let nKept=0,nNoBand=0,nUnder=0;
+  const rows=STAFF.filter(s=>!sal[s.id]&&!hid[s.id]).map(s=>{const lv=w.staff[s.id],has=hasLv(lv)&&+lv>0,dob=dobOf(s,qboFor(s)),age=ageOn(dob,today),adult=age!=null&&age>=22;
+      const p=adult?undefined:PAID()[s.id],pd=p!==undefined&&p!==""&&p!==null?+p:null;return {s,lv,has,dob,age,adult,pd}})
+    .filter(r=>r.has||r.pd!=null||+((w.holiday||{}).people||{})[r.s.id]?.hours>0).sort((a,b)=>fullName(a.s).localeCompare(fullName(b.s)));
+  const cell=(v,from,kept)=>`<td class="m">${v>from+0.001?`<b style="color:var(--good)">${money(v)}</b>`:money(v)}${kept?'<div class="nx">kept</div>':""}</td>`;
+  $("wgCribTitle").textContent=`Wages crib sheet: ${dmy(start)} to ${dmy(end)}`;
+  $("wgCrib").innerHTML=`<thead><tr><th>Name</th><th>Age</th><th>Band</th><th>Paid now</th><th>From ${dm(start)}</th><th>${nx?`Birthday rises before ${dm(nx.from)}`:"Birthday rises"}</th>${nx?`<th>From ${dmy(nx.from)}</th><th>Birthday rises after ${dm(nx.from)}</th>`:""}<th>Notes</th></tr></thead><tbody>`+
+    rows.map(({s,lv,has,dob,age,adult,pd})=>{const notes=[],tu=+TOP()[s.id]||0;
+      const lm=dob?legalMin(age,today):0;if(pd!=null&&lm&&pd<lm){nUnder++;notes.push(`<b style="color:var(--bad)">Below the legal minimum now: put up to ${money(lm)} today</b>`)}
+      if(adult||!dob)notes.push("22 or over (pay and date of birth aren't kept here): shown at the 21+ rate. If they're paid more than this, they keep it");
+      if(!has){nNoBand++;notes.push("No pay band saved");
+        return `<tr><td>${esc(fullName(s))}</td><td class="m">${age==null?"–":age}</td><td>–</td><td class="m">${pd!=null?money(pd):"–"}</td><td class="m">–</td><td></td>${nx?"<td class=\"m\">–</td><td></td>":""}<td class="note">${notes.join(" · ")}</td></tr>`}
+      const band=d=>Math.round((rateFor(lv,bandOf(ageOn(dob,d)),d)+tu)*100)/100,eff=d=>Math.max(band(d),pd||0),kept=d=>pd!=null&&pd>band(d)+0.001;
+      const ups=[15,16,17,18,21].map(t=>({t,d:dob?birthday(dob,t):""})).filter(x=>x.d>start&&x.d<=end&&!(nx&&x.d===nx.from)&&eff(x.d)>eff(addDays(x.d,-1))+0.001)
+        .map(x=>({d:x.d,html:`<div style="white-space:nowrap">${dmy(x.d)} (turns ${x.t}): <b style="color:var(--good)">${money(eff(x.d))}</b></div>`}));
+      const first=eff(start),k1=kept(start);if(k1||(nx&&kept(nx.from))){nKept++;notes.push("Paid above the band rate: kept by special dispensation")}
+      // a birthday between today and the start that the law says must be paid straight away
+      if(pd!=null&&dob)[16,18,21].forEach(t=>{const d=birthday(dob,t);if(d>today&&d<start){const m=legalMin(t,d);if(pd<m)notes.push(`Turns ${t} on ${dm(d)}: legal minimum ${money(m)} from that day`)}});
+      return `<tr class="lv${+lv}"><td>${esc(fullName(s))}</td><td class="m">${age==null?"–":age}</td><td><b>${BAND(lv)}</b></td><td class="m">${pd!=null?money(pd):'<span class="muted small">'+(adult?"22+":"–")+"</span>"}</td>
+        ${cell(first,pd!=null?pd:first,k1)}<td class="small">${ups.filter(u=>!nx||u.d<nx.from).map(u=>u.html).join("")}</td>
+        ${nx?cell(eff(nx.from),eff(addDays(nx.from,-1)),kept(nx.from))+`<td class="small">${ups.filter(u=>u.d>nx.from).map(u=>u.html).join("")}</td>`:""}
+        <td class="note">${notes.join(" · ")}</td></tr>`}).join("")+"</tbody>";
+  $("wgCribNote").innerHTML=`${rows.length} hourly staff · <b style="color:var(--good)">green</b> = a rise to put into payroll on that date${nKept?` · ${nKept} kept above their band rate`:""}${nNoBand?` · ${nNoBand} with no pay band saved`:""}${nUnder?` · <b style="color:var(--bad)">${nUnder} below the legal minimum now</b>`:""}. Salaried staff aren't on this sheet.`}
+$("wgCribPrint").onclick=()=>{const x=window.open("","_blank");if(!x){toast("Allow pop-ups to print");return}
+  x.document.write(`<!doctype html><meta charset="utf-8"><title>${esc($("wgCribTitle").textContent)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px/1.35 Roboto,Arial,sans-serif;color:#22092F}h1{font-size:16px;margin:0 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d9d0e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#44165F;color:#fff}.nx,.small,.note,.muted{font-size:10px;color:#5d4b6b}tr{page-break-inside:avoid}</style><h1>SAADI ${esc($("wgCribTitle").textContent)}</h1><table>${$("wgCrib").innerHTML}</table><p class="small">${$("wgCribNote").innerHTML} Confidential: printed ${esc(pretty(Hub.todayIso(),{day:"numeric",month:"long",year:"numeric"}))}.</p>`);
+  x.document.close();x.focus();setTimeout(()=>x.print(),300)};
 /* ---------- cost of moving everyone to the new pay scale (a year from next April) ---------- */
 const COST_WEEKS=39;
 function renderCost(){const w=W(),nx=nextNmw(),start=nx?nx.from:(()=>{const t=Hub.todayIso(),y=+t.slice(0,4);return (t<`${y}-04-01`?y:y+1)+"-04-01"})();
   const weeks=+w.costWeeks||COST_WEEKS;if(document.activeElement!==$("wgWeeks"))$("wgWeeks").value=weeks;
   $("wgCostTitle").textContent=`Cost of the new pay scale from ${pretty(start,{day:"numeric",month:"long",year:"numeric"})}`;
-  const months=[...Array(12)].map((_,i)=>{const d=new Date(+start.slice(0,4),+start.slice(5,7)-1+i,1,12);return iso(d)});
+  const days=[...Array(365)].map((_,i)=>addDays(start,i));
   const sal=w.salaried||{},hid=w.hidden||{},hrs=(w.holiday||{}).people||{},items=[],noLv=[],noHrs=[];let total=0,same=0;
   STAFF.forEach(s=>{if(sal[s.id]||hid[s.id])return;const pd=(w.paid||{})[s.id];if(pd==null||pd==="")return;
     const lv=w.staff[s.id];if(!hasLv(lv)){noLv.push(fullName(s));return}
     const h=+(hrs[s.id]||{}).hours||0;if(!h){noHrs.push(fullName(s));return}
     const dob=dobOf(s,qboFor(s));if(!dob)return;const tu=+(w.topup||{})[s.id]||0;
-    let c=0;months.forEach(m=>{c+=Math.max(0,rateFor(lv,bandOf(ageOn(dob,m)),m)+tu-pd)*h*weeks/12});c=Math.round(c);
+    // the rate only changes on a birthday or when the minimum wage changes, so work it out once per stretch of days
+    const cuts=new Set([15,16,17,18,21].map(t=>birthday(dob,t)).concat(w.nmw.map(x=>x.from)));
+    let c=0,r=0;days.forEach((d,i)=>{if(!i||cuts.has(d))r=Math.max(0,rateFor(lv,bandOf(ageOn(dob,d)),d)+tu-pd);c+=r*h*weeks/365});c=Math.round(c);
     if(c>0){items.push([fullName(s),c]);total+=c}else same++});
   items.sort((a,b)=>b[1]-a[1]);const gbp=v=>"£"+Math.round(v).toLocaleString("en-GB");
   $("wgCost").innerHTML=`<div class="row" style="gap:18px;align-items:baseline;flex-wrap:wrap"><div style="font-size:28px;font-weight:800">${gbp(total)}</div><div class="small">more a year · ${gbp(total/weeks)} a week in term · ${items.length} ${items.length===1?"person costs":"people cost"} more, ${same} no extra</div></div>`+

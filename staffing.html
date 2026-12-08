@@ -235,9 +235,12 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
       <p class="small muted" style="margin:0">What to pay each hourly person and when: their pay now, their rate when the new pay scale starts, each birthday that moves them up an age column (the rate goes up <b>from the birthday</b>), and the April minimum wage rise. <b>Nobody's pay goes down:</b> if someone is paid more than their band rate, they stay on it (shown as "kept"). Uses <b>saved</b> pay bands and pay.</p>
       <div style="overflow:auto;margin-top:8px"><table class="pos wg" id="wgCrib"></table></div>
       <p class="small muted" id="wgCribNote" style="margin:6px 0 0"></p>
+      <h4 style="margin:16px 0 4px">Salaried staff</h4>
+      <div style="overflow:auto"><table class="pos wg" id="wgSal"></table></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="primary" id="wgSalSave">Save salaries</button></div>
 
       <h3 style="margin:22px 0 6px" id="wgCostTitle">Cost of the new pay scale</h3>
-      <p class="small muted" style="margin:0">For a year from the date shown: each person's new pay scale (pay band + top-up, at their age each day, so a rise counts from the birthday) minus what payroll pays them now, times their weekly hours and the weeks worked. Nobody's pay goes down, so a lower rate counts as £0. Uses <b>saved</b> pay bands, pay and hours (press Save pay bands and pay first). Wages only: no employer NI or pension. People aged 22 and over aren't counted, as their pay isn't kept here.</p>
+      <p class="small muted" style="margin:0">For a year from the date shown: each person's new pay scale (pay band + top-up, at their age each day, so a rise counts from the birthday) minus what payroll pays them now, times their weekly hours and the weeks worked. Nobody's pay goes down, so a lower rate counts as £0. Uses <b>saved</b> pay bands, pay and hours (press Save pay bands and pay first). Wages only: no employer NI or pension.</p>
       <div class="row small" style="gap:8px;margin:8px 0"><label class="row" style="gap:6px">Weeks worked a year <input type="number" id="wgWeeks" min="1" max="52" step="1" style="width:64px"></label><span class="muted">39 = term time</span></div>
       <div id="wgCost"></div>
 
@@ -749,8 +752,7 @@ function renderWages(){
       if(dob&&has)[15,16,17,18,21].forEach(t=>{const d=birthday(dob,t);if(d>today&&d<=addDays(today,365)){const r=rateFor(lv,bandOf(t),d);if(r!==rateFor(lv,bandOf(t-1),d))notes.push(`Turns ${t} on ${pretty(d,{day:"numeric",month:"short",year:"numeric"})}: ${money(r)}`)}});
       const flag=has&&+lv===0&&age!=null&&age>=16;if(flag)unpaid16++;
       // what payroll actually pays, against the legal minimum for their age today, after a birthday, and from next April
-      // pay is only kept for under-22s (where the age bands matter); 22 and over stay blank
-      const adult=age!=null&&age>=22,paid=adult?undefined:PAID()[s.id],pd=paid!==undefined&&paid!==""&&paid!==null?+paid:null,warn=[];let red=false;
+      const paid=PAID()[s.id],pd=paid!==undefined&&paid!==""&&paid!==null?+paid:null,warn=[];let red=false;
       if(pd!=null&&dob){const lm=legalMin(age,today);
         if(lm&&pd<lm){red=true;under++;warn.push(`Paid ${money(pd)}: below the legal minimum of ${money(lm)} for age ${age}`)}
         else{[16,18,21].forEach(t=>{const d=birthday(dob,t);if(d>today&&d<=addDays(today,365)){const m=legalMin(t,d);if(pd<m)warn.push(`Turns ${t} on ${pretty(d,{day:"numeric",month:"short"})}: must rise to at least ${money(m)}`)}});
@@ -763,7 +765,7 @@ function renderWages(){
         <td class="m">${has?money(base):"–"}</td>
         <td>+£<input type="number" step="0.05" min="0" data-wtu="${esc(s.id)}" value="${tu?tu.toFixed(2):""}" placeholder="0.00"></td>
         <td class="m"><b>${has?money(now):"–"}</b></td><td class="m">${has&&later!=null?money(later):"–"}</td>
-        <td${red?' style="background:#fde8e8"':""}>${adult?'<span class="muted small">22+</span>':`£<input type="number" step="0.01" min="0" data-wpd="${esc(s.id)}" value="${pd!=null?pd.toFixed(2):""}">`}</td>
+        <td${red?' style="background:#fde8e8"':""}>£<input type="number" step="0.01" min="0" data-wpd="${esc(s.id)}" value="${pd!=null?pd.toFixed(2):""}"></td>
         ${flag?`<td class="flag">Aged ${age} on £0: only OK as a genuine volunteer (no contract, no promise of pay, expenses only)</td>`:
           `<td class="note">${warn.length?`<span style="color:${red?"var(--bad)":"#b36b00"};font-weight:700">⚠ ${esc(warn.join(" · "))}</span>${notes.length?"<br>":""}`:""}${esc(notes.join(" · "))}</td>`}
         <td>${isRm?`<button type="button" data-wback="${esc(s.id)}" style="white-space:nowrap">Put back</button>`:`<button type="button" data-wrm="${esc(s.id)}" title="Take off the Wages and Holiday lists" style="white-space:nowrap">Remove</button>`}</td></tr>`}).join("")+"</tbody>";
@@ -866,15 +868,14 @@ function previewImport(text){const box=$("wgImpPrev");IMP=null;
   const sal=Object.assign({},w.salaried||{});
   const changes=[],unmatched=[],used=new Set();let nPay=0,nDob=0,nHrs=0,nAdult=0,nSal=0;
   list.forEach(p=>{const s=matchPerson(p);if(!s||used.has(s.id)){unmatched.push(p.first+" "+p.last);return}used.add(s.id);
-    const age=p.dob?ageOn(p.dob,today):null,adult=age!=null&&age>=22;
+    const age=p.dob?ageOn(p.dob,today):null,adult=age!=null&&age>=22;if(adult)nAdult++;
     if(p.salaried){sal[s.id]=true;if(s.id in paid)delete paid[s.id]}else delete sal[s.id];
     if(p.hours!=null&&p.hours>0&&+(ho.people[s.id]||{}).hours!==p.hours){ho.people[s.id]=Object.assign({},ho.people[s.id]||{},{hours:p.hours});nHrs++}
-    if(adult){nAdult++;if(s.id in paid)delete paid[s.id];if(s.id in dob)delete dob[s.id];return}
     if(p.dob&&dob[s.id]!==p.dob){dob[s.id]=p.dob;nDob++}
     if(p.salaried){nSal++;return}
     const old=paid[s.id];if(old===undefined||+old!==p.rate){changes.push(`${fullName(s)}: ${old===undefined?"new":money(old)} → ${money(p.rate)}`);paid[s.id]=p.rate;nPay++}});
   IMP={paid,dob,holiday:ho,salaried:sal};
-  box.innerHTML=`<p style="margin:6px 0"><b>${list.length}</b> people in the report · <b>${used.size}</b> matched to Breathe · <b>${nPay}</b> pay ${nPay===1?"rate":"rates"} new or changed · <b>${nDob}</b> dates of birth · <b>${nHrs}</b> weekly hours · ${nAdult} aged 22+ (no pay kept) · ${nSal} salaried (left off the hourly lists)</p>`+
+  box.innerHTML=`<p style="margin:6px 0"><b>${list.length}</b> people in the report · <b>${used.size}</b> matched to Breathe · <b>${nPay}</b> pay ${nPay===1?"rate":"rates"} new or changed · <b>${nDob}</b> dates of birth · <b>${nHrs}</b> weekly hours · ${nAdult} aged 22+ · ${nSal} salaried (left off the hourly lists)</p>`+
     (changes.length?`<div class="muted" style="max-height:140px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0">${changes.map(esc).join("<br>")}</div>`:"")+
     (unmatched.length?`<p class="muted" style="margin:4px 0">Not matched to anyone in Breathe (left out): ${esc(unmatched.join(", "))}</p>`:"")+
     `<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="primary" id="wgImpGo">Apply import</button><button type="button" id="wgImpCancel">Cancel</button></div>`;
@@ -892,15 +893,15 @@ function renderCrib(){const w=W(),today=Hub.todayIso(),start=today<SCALE_START?S
   const nx=w.nmw.filter(x=>x.from>start).sort((a,b)=>a.from<b.from?-1:1)[0]||null,e0=nx?nx.from:start,end=addDays(String(+e0.slice(0,4)+1)+e0.slice(4),-1);
   const dm=d=>pretty(d,{day:"numeric",month:"short"}),dmy=d=>pretty(d,{day:"numeric",month:"short",year:"numeric"});
   const sal=w.salaried||{},hid=w.hidden||{};let nKept=0,nNoBand=0,nUnder=0;
-  const rows=STAFF.filter(s=>!sal[s.id]&&!hid[s.id]).map(s=>{const lv=w.staff[s.id],has=hasLv(lv)&&+lv>0,dob=dobOf(s,qboFor(s)),age=ageOn(dob,today),adult=age!=null&&age>=22;
-      const p=adult?undefined:PAID()[s.id],pd=p!==undefined&&p!==""&&p!==null?+p:null;return {s,lv,has,dob,age,adult,pd}})
-    .filter(r=>r.has||r.pd!=null||+((w.holiday||{}).people||{})[r.s.id]?.hours>0).sort((a,b)=>fullName(a.s).localeCompare(fullName(b.s)));
+  const rows=STAFF.filter(s=>!sal[s.id]&&!hid[s.id]).map(s=>{const lv=w.staff[s.id],has=hasLv(lv)&&+lv>0,dob=dobOf(s,qboFor(s)),age=ageOn(dob,today);
+      const p=PAID()[s.id],pd=p!==undefined&&p!==""&&p!==null?+p:null;return {s,lv,has,dob,age,pd}})
+    .filter(r=>!SALS()[r.s.id]).filter(r=>r.has||r.pd!=null||+((w.holiday||{}).people||{})[r.s.id]?.hours>0).sort((a,b)=>fullName(a.s).localeCompare(fullName(b.s)));
   const cell=(v,from,kept)=>`<td class="m">${v>from+0.001?`<b style="color:var(--good)">${money(v)}</b>`:money(v)}${kept?'<div class="nx">kept</div>':""}</td>`;
   $("wgCribTitle").textContent=`Wages crib sheet: ${dmy(start)} to ${dmy(end)}`;
   $("wgCrib").innerHTML=`<thead><tr><th>Name</th><th>Age</th><th>Band</th><th>Paid now</th><th>From ${dm(start)}</th><th>${nx?`Birthday rises before ${dm(nx.from)}`:"Birthday rises"}</th>${nx?`<th>From ${dmy(nx.from)}</th><th>Birthday rises after ${dm(nx.from)}</th>`:""}<th>Notes</th></tr></thead><tbody>`+
-    rows.map(({s,lv,has,dob,age,adult,pd})=>{const notes=[],tu=+TOP()[s.id]||0;
+    rows.map(({s,lv,has,dob,age,pd})=>{const notes=[],tu=+TOP()[s.id]||0;
       const lm=dob?legalMin(age,today):0;if(pd!=null&&lm&&pd<lm){nUnder++;notes.push(`<b style="color:var(--bad)">Below the legal minimum now: put up to ${money(lm)} today</b>`)}
-      if(adult||!dob)notes.push("22 or over (pay and date of birth aren't kept here): shown at the 21+ rate. If they're paid more than this, they keep it");
+      if(!dob)notes.push("No date of birth: shown at the 21+ rate");
       if(!has){nNoBand++;notes.push("No pay band saved");
         return `<tr><td>${esc(fullName(s))}</td><td class="m">${age==null?"–":age}</td><td>–</td><td class="m">${pd!=null?money(pd):"–"}</td><td class="m">–</td><td></td>${nx?"<td class=\"m\">–</td><td></td>":""}<td class="note">${notes.join(" · ")}</td></tr>`}
       const band=d=>Math.round((rateFor(lv,bandOf(ageOn(dob,d)),d)+tu)*100)/100,eff=d=>Math.max(band(d),pd||0),kept=d=>pd!=null&&pd>band(d)+0.001;
@@ -909,13 +910,22 @@ function renderCrib(){const w=W(),today=Hub.todayIso(),start=today<SCALE_START?S
       const first=eff(start),k1=kept(start);if(k1||(nx&&kept(nx.from))){nKept++;notes.push("Paid above the band rate: kept by special dispensation")}
       // a birthday between today and the start that the law says must be paid straight away
       if(pd!=null&&dob)[16,18,21].forEach(t=>{const d=birthday(dob,t);if(d>today&&d<start){const m=legalMin(t,d);if(pd<m)notes.push(`Turns ${t} on ${dm(d)}: legal minimum ${money(m)} from that day`)}});
-      return `<tr class="lv${+lv}"><td>${esc(fullName(s))}</td><td class="m">${age==null?"–":age}</td><td><b>${BAND(lv)}</b></td><td class="m">${pd!=null?money(pd):'<span class="muted small">'+(adult?"22+":"–")+"</span>"}</td>
+      return `<tr class="lv${+lv}"><td>${esc(fullName(s))}</td><td class="m">${age==null?"–":age}</td><td><b>${BAND(lv)}</b></td><td class="m">${pd!=null?money(pd):"–"}</td>
         ${cell(first,pd!=null?pd:first,k1)}<td class="small">${ups.filter(u=>!nx||u.d<nx.from).map(u=>u.html).join("")}</td>
         ${nx?cell(eff(nx.from),eff(addDays(nx.from,-1)),kept(nx.from))+`<td class="small">${ups.filter(u=>u.d>nx.from).map(u=>u.html).join("")}</td>`:""}
         <td class="note">${notes.join(" · ")}</td></tr>`}).join("")+"</tbody>";
-  $("wgCribNote").innerHTML=`${rows.length} hourly staff · <b style="color:var(--good)">green</b> = a rise to put into payroll on that date${nKept?` · ${nKept} kept above their band rate`:""}${nNoBand?` · ${nNoBand} with no pay band saved`:""}${nUnder?` · <b style="color:var(--bad)">${nUnder} below the legal minimum now</b>`:""}. Salaried staff aren't on this sheet.`}
+  $("wgCribNote").innerHTML=`${rows.length} hourly staff · <b style="color:var(--good)">green</b> = a rise to put into payroll on that date${nKept?` · ${nKept} kept above their band rate`:""}${nNoBand?` · ${nNoBand} with no pay band saved`:""}${nUnder?` · <b style="color:var(--bad)">${nUnder} below the legal minimum now</b>`:""}.`;renderSal()}
+/* salaried staff on the crib sheet: salary now, the new salary and the date it starts (typed in; saved behind the Wages password) */
+const SALS=()=>W().salaries||{};
+const gbp0=v=>"£"+Math.round(+v).toLocaleString("en-GB");
+const salRows=()=>{const sal=W().salaried||{},hid=HID();return STAFF.filter(s=>(sal[s.id]||SALS()[s.id])&&!hid[s.id]).sort((a,b)=>fullName(a).localeCompare(fullName(b)))};
+function renderSal(){const S=SALS();
+  $("wgSal").innerHTML=`<thead><tr><th>Name</th><th>Salary now</th><th>New salary</th><th>From</th><th>Rise</th></tr></thead><tbody>`+salRows().map(s=>{const x=S[s.id]||{},up=+x.next&&+x.now?+x.next-+x.now:0;
+    return `<tr><td>${esc(fullName(s))} <span class="muted">${esc(s.job||"")}</span></td><td>£<input type="number" step="1" min="0" style="width:96px" data-sn="${esc(s.id)}" value="${x.now||""}"></td><td>£<input type="number" step="1" min="0" style="width:96px" data-sx="${esc(s.id)}" value="${x.next||""}"></td><td><input type="date" data-sf="${esc(s.id)}" value="${esc(x.from||"")}"></td><td class="m">${up>0?`<b style="color:var(--good)">+${gbp0(up)}</b>`:"–"}</td></tr>`}).join("")+"</tbody>"}
+$("wgSalSave").onclick=async()=>{const out={};salRows().forEach(s=>{const g=k=>(document.querySelector(`[data-${k}="${CSS.escape(s.id)}"]`)||{}).value||"",now=+g("sn")||0,next=+g("sx")||0,from=g("sf");if(now||next)out[s.id]={now,next,from}});
+  try{await Hub.wagesDoc("wages/main").update({salaries:out,salariesAt:new Date().toISOString(),salariesBy:me()});toast("Salaries saved")}catch(e){toast("Couldn't save: "+(e.code||e.message))}};
 $("wgCribPrint").onclick=()=>{const x=window.open("","_blank");if(!x){toast("Allow pop-ups to print");return}
-  x.document.write(`<!doctype html><meta charset="utf-8"><title>${esc($("wgCribTitle").textContent)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px/1.35 Roboto,Arial,sans-serif;color:#22092F}h1{font-size:16px;margin:0 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d9d0e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#44165F;color:#fff}.nx,.small,.note,.muted{font-size:10px;color:#5d4b6b}tr{page-break-inside:avoid}</style><h1>SAADI ${esc($("wgCribTitle").textContent)}</h1><table>${$("wgCrib").innerHTML}</table><p class="small">${$("wgCribNote").innerHTML} Confidential: printed ${esc(pretty(Hub.todayIso(),{day:"numeric",month:"long",year:"numeric"}))}.</p>`);
+  x.document.write(`<!doctype html><meta charset="utf-8"><title>${esc($("wgCribTitle").textContent)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px/1.35 Roboto,Arial,sans-serif;color:#22092F}h1{font-size:16px;margin:0 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d9d0e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#44165F;color:#fff}.nx,.small,.note,.muted{font-size:10px;color:#5d4b6b}tr{page-break-inside:avoid}</style><h1>SAADI ${esc($("wgCribTitle").textContent)}</h1><table>${$("wgCrib").innerHTML}</table><h1 style="margin-top:14px">Salaried staff</h1><table><thead><tr><th>Name</th><th>Salary now</th><th>New salary</th><th>From</th></tr></thead><tbody>${salRows().map(s=>{const x=SALS()[s.id]||{};return `<tr><td>${esc(fullName(s))}</td><td>${x.now?gbp0(x.now):"–"}</td><td>${x.next?gbp0(x.next):"–"}</td><td>${x.from?esc(pretty(x.from,{day:"numeric",month:"short",year:"numeric"})):""}</td></tr>`}).join("")}</tbody></table><p class="small">${$("wgCribNote").innerHTML} Confidential: printed ${esc(pretty(Hub.todayIso(),{day:"numeric",month:"long",year:"numeric"}))}.</p>`);
   x.document.close();x.focus();setTimeout(()=>x.print(),300)};
 /* ---------- cost of moving everyone to the new pay scale (a year from next April) ---------- */
 const COST_WEEKS=39;

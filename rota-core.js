@@ -18,7 +18,7 @@ RC.nice = t => { if (!t) return "?"; let h = +t.slice(0, 2); const m = t.slice(3
 RC.hours = m => { const h = Math.floor(m / 60), r = m % 60; return h + "h" + (r ? " " + String(r).padStart(2, "0") : ""); };
 RC.weekId = (tid, monday) => `${tid}_${monday}`;
 /* SAADI coaching pay bands (staff release, from 1 Jan 2027). people/{pid}.band = 0..7 */
-RC.BANDS = ["Demonstrator / Young Leader", "Trainee Coach", "Assistant Coach", "Lead Coach", "Lead Coach + L1", "Lead Coach + L2", "Senior Coach + L3", "Senior Coach"];
+RC.BANDS = ["Demonstrator / Young Leader", "Trainee Coach", "Assistant Coach", "Lead Coach", "Lead Coach + L1", "Lead Coach + L2", "Senior Coach + L3", "Salaried staff"];
 RC.bandLetter = n => (n === null || n === undefined || n === "") ? "" : "ABCDEFGH"[+n] || "";
 RC.bandName = n => RC.bandLetter(n) ? `Band ${RC.bandLetter(n)}: ${RC.BANDS[+n]}` : "No band";
 // the term (or holiday period) a date belongs to: exact dates when the term has them, else its weeks

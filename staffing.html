@@ -670,8 +670,8 @@ const NMW_DEFAULT=[{from:"2026-04-01",r16:8.00,r18:10.85,r21:12.71},{from:"2027-
 // "plus" = pounds an hour above the minimum wage for the person's age; null = unpaid. All start at £0 (just the minimum wage).
 const LEVELS_DEFAULT=[{n:0,name:"Demonstrator / Young Leader",plus:null},{n:1,name:"Trainee Coach",plus:0},{n:2,name:"Assistant Coach",plus:0},
   {n:3,name:"Lead Coach",plus:0},{n:4,name:"Lead Coach + L1 qualification",plus:0},{n:5,name:"Lead Coach + L2 qualification",plus:0},
-  {n:6,name:"Senior Coach + L3 qualification (consultant contracted)",plus:0},{n:7,name:"Senior Coach",plus:0}];
-const BANDS=[["b14","14"],["b15","15"],["b16","16"],["b17","17"],["r18","18–20"],["r21","21 and over"]];
+  {n:6,name:"Senior Coach + L3 qualification (consultant contracted)",plus:0},{n:7,name:"Salaried staff",plus:0}];
+const BANDS=[["b14","14"],["b15","15"],["b16","16–17"],["r18","18–20"],["r21","21 and over"]];
 // SAADI's own starting rates for 14-17 (editable); 18+ follow the minimum wage.
 const BASES_DEFAULT={b14:5.5,b15:6.5,b16:8.5,b17:9.5};
 const YOUNG=b=>b==="b14"||b==="b15",YOUNG_MAX=2;
@@ -680,7 +680,7 @@ const W=()=>{const w=Object.assign({nmw:NMW_DEFAULT,levels:LEVELS_DEFAULT,staff:
 const nmwOn=date=>{const l=W().nmw.slice().sort((a,b)=>a.from<b.from?-1:1);let c=l[0];l.forEach(x=>{if(x.from<=date)c=x});return c};
 const nextNmw=()=>W().nmw.filter(x=>x.from>Hub.todayIso()).sort((a,b)=>a.from<b.from?-1:1)[0]||null;
 const ageOn=(dob,date)=>{if(!dob)return null;const b=new Date(dob+"T12:00:00"),d=new Date(date+"T12:00:00");let a=d.getFullYear()-b.getFullYear();if(d.getMonth()<b.getMonth()||(d.getMonth()===b.getMonth()&&d.getDate()<b.getDate()))a--;return a};
-const bandOf=age=>age==null?"r21":age<=14?"b14":age===15?"b15":age===16?"b16":age===17?"b17":age<21?"r18":"r21";
+const bandOf=age=>age==null?"r21":age<=14?"b14":age===15?"b15":age===16||age===17?"b16":age<21?"r18":"r21";
 // starting rate for an age band on a date: SAADI's rate for 14-17 (never below the legal 16-17 minimum), the minimum wage from 18
 const baseFor=(band,date,bases)=>{const m=nmwOn(date);if(band==="r18"||band==="r21")return m[band];const club=+((bases||W().bases)[band])||0;return Math.max(club,band==="b16"||band==="b17"?m.r16:0)};
 const levelOf=n=>W().levels.find(x=>x.n===+n);

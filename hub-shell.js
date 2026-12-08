@@ -25,7 +25,8 @@ const PAGES = [
     {href: "shifts.html", name: "Shift offers", desc: "Staff who've offered to cover a shift: give it to one person and the rota updates.", icon: "repeat"},
     {href: "documents.html", name: "Documents", desc: "Contracts to sign and company documents everyone must read: who's signed, who's read, and reminders.", icon: "doc"},
     {href: "messages.html", name: "Messages", desc: "Send the SAADI Team app link or a message to everyone or chosen staff: an alert in the app, a phone notification and an email.", icon: "send"},
-    {href: "payroll.html", name: "Payroll", desc: "Month-end hours, holiday and sickness (SSP) for everyone, ready for QuickBooks payroll.", icon: "chart"}]}
+    {href: "payroll.html", name: "Payroll", desc: "Month-end hours, holiday and sickness (SSP) for everyone, ready for QuickBooks payroll.", icon: "chart"},
+    {href: "staffing.html#wages", name: "Wages", desc: "The pay scale, everyone's hourly rate and the wages crib sheet. Needs the Wages password. The old cover page is here too.", icon: "lock"}]}
 ];
 const ICONS = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -54,7 +55,7 @@ const ICONS = {
 const icon = (k, cls) => `<svg class="${cls || "ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
 const all = PAGES.flatMap(g => g.items);
-const page = all.find(p => p.href === here) || (here === "staffing.html" ? {href: here, name: "Staffing", desc: "The old cover page and the pay scale (Wages)."} : all[0]);
+const page = all.find(p => p.href.split("#")[0] === here) || (here === "staffing.html" ? {href: here, name: "Staffing", desc: "The old cover page and the pay scale (Wages)."} : all[0]);
 const TEAM = PAGES.find(g => g.group === "Team").items.includes(page) || here === "staffing.html";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 

@@ -318,7 +318,7 @@ const $=Hub.$, esc=Hub.esc;
 const DEFAULT_SHEET="1nP49fJsFAJWqSLZgUmeswqF1INp--4NBELo2gj-Id_s";
 const DAY_ORDER=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 let CFG={}, DATA=null, DAYS=[], STAFF=[], OFF=[], weekStart=null, day=null, busy=false;
-let dayFilter="", pane="cover", COVER={}, REPLIES={}, S=EQ.settings({}), SUG={}, FIND=new Set(), SENDING=new Set();
+let dayFilter="", pane=location.hash==="#wages"?"wages":"cover", COVER={}, REPLIES={}, S=EQ.settings({}), SUG={}, FIND=new Set(), SENDING=new Set();
 const POS=()=>CFG.positions||{};
 const me=()=>{try{return localStorage.getItem("saadiAssistName")||""}catch(e){return""}};
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
@@ -1140,6 +1140,7 @@ function renderPerson(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-day]");if(b){day=b.dataset.day;render()}});
 document.addEventListener("click",e=>{const w=e.target.closest("button[data-wd]");if(w){dayFilter=dayFilter===w.dataset.wd?"":w.dataset.wd;render()}});
+window.addEventListener("hashchange",()=>{if(location.hash==="#wages"&&pane!=="wages"){pane="wages";render()}});
 document.addEventListener("click",e=>{const t=e.target.closest("button[data-tab]");if(t){pane=t.dataset.tab;render();return}
   const card=e.target.closest("[data-need]");if(!card)return;const n=NEEDS.find(x=>x.id===card.dataset.need);if(!n)return;
   if(e.target.closest("button[data-find]")){FIND.has(n.id)?FIND.delete(n.id):FIND.add(n.id);render();return}

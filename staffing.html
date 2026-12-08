@@ -217,7 +217,7 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
         <p class="small muted">Add next year's rates when the government announces them (usually in the autumn Budget, starting 1 April).</p></details>
       <div class="row" style="margin-top:10px;gap:12px"><label class="row" style="gap:6px"><input type="checkbox" id="wgAgreed"> These are our agreed rates</label><button type="button" class="primary" id="wgSaveScale">Save pay scale</button></div>
       <h3 style="margin:18px 0 6px">Staff</h3>
-      <p class="small muted" style="margin:0">Hourly-paid staff in Breathe (salaried staff from the payroll import are left off), with their date of birth from payroll or QuickBooks. Pay bands start from each person's positions (<span class="sug">suggested</span>) until you save. Rates use each person's age on the day.</p>
+      <p class="small muted" style="margin:0">Hourly-paid staff in Breathe (salaried staff from the payroll import are left off), with their date of birth from payroll or QuickBooks. <b>Pay bands are set in People</b> (Job and pay): change one there and it changes here, on the crib sheet and on the rota. Rates use each person's age on the day.</p>
       <details class="small" id="wgImpBox" style="margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><summary><b>Import payroll report</b> <span class="muted">(updates pay, dates of birth and weekly hours from QuickBooks Advanced Payroll)</span></summary>
         <ol style="margin:8px 0 6px 18px;padding:0;line-height:1.7">
           <li>Sign in to QuickBooks, then <a id="wgRepLink" target="_blank" rel="noopener">open the payroll report ↗</a> (current staff, with the right columns already picked).</li>
@@ -232,7 +232,7 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
       <div class="row" style="margin-top:10px"><button type="button" class="primary" id="wgSaveStaff">Save pay bands and pay</button><span class="small muted" id="wgNote"></span></div>
 
       <div class="row" style="gap:10px;margin:22px 0 6px"><h3 style="margin:0" id="wgCribTitle">Wages crib sheet</h3><span style="flex:1"></span><button type="button" id="wgCribPrint">Print</button></div>
-      <p class="small muted" style="margin:0">What to pay each hourly person and when: their pay now, their rate when the new pay scale starts, each birthday that moves them up an age column (the rate goes up <b>from the birthday</b>), and the April minimum wage rise. <b>Nobody's pay goes down:</b> if someone is paid more than their band rate, they stay on it (shown as "kept"). Uses <b>saved</b> pay bands and pay.</p>
+      <p class="small muted" style="margin:0">What to pay each hourly person and when: their pay now, their rate when the new pay scale starts, each birthday that moves them up an age column (the rate goes up <b>from the birthday</b>), and the April minimum wage rise. <b>Nobody's pay goes down:</b> if someone is paid more than their band rate, they stay on it (shown as "kept"). Uses the pay bands in People and the <b>saved</b> pay.</p>
       <div style="overflow:auto;margin-top:8px"><table class="pos wg" id="wgCrib"></table></div>
       <p class="small muted" id="wgCribNote" style="margin:6px 0 0"></p>
       <h4 style="margin:16px 0 4px">Salaried staff</h4>
@@ -364,7 +364,7 @@ async function hubStaffing(from,to){
     ps.docs.forEach(d=>{const x=d.data();sid[d.id]=x.breatheId!=null?x.breatheId:d.id});
     const priv=await Promise.all(live.map(d=>fs.doc(`people/${d.id}/private/personal`).get().then(x=>x.data()||{}).catch(()=>({}))));
     const staff=live.map((d,i)=>{const x=d.data(),pv=priv[i];return {id:sid[d.id],pid:d.id,first:x.firstName||"",last:x.lastName||"",known:x.knownAs||"",
-      email:x.email||pv.personalEmail||"",wa:waNum(pv.personalMobile||""),job:x.jobTitle||"",dept:x.department||"",leaving:x.status==="leaving"?(x.leavingDate||"soon"):""}});
+      email:x.email||pv.personalEmail||"",wa:waNum(pv.personalMobile||""),job:x.jobTitle||"",dept:x.department||"",band:x.band===""||x.band==null?null:+x.band,leaving:x.status==="leaving"?(x.leavingDate||"soon"):""}});
     const off=[];
     lv.docs.forEach(d=>{const x=d.data();if(x.status!=="approved"||!sid[x.personId]||x.start>to)return;
       off.push({emp:sid[x.personId],start:x.start,end:x.end||x.start,halfStart:!!x.halfStart,halfEnd:!!x.halfEnd,kind:x.type==="holiday"?"holiday":"off"})});
@@ -395,6 +395,7 @@ async function load(force){
     else{STAFF=j.staff||[];OFF=j.off||[]}
     if(!H&&stopped)toast("Sign in to SAADI Team (as a manager) to see the staff list: Breathe is switched off.");
     if(!j.version||j.version<6)toast("The Google script needs updating to version 6 for cover offers (see Names & settings).");
+    setTimeout(syncLevelCopy,0);
     DAYS=ST.parseRota(j.rota.tabs).sort((a,b)=>DAY_ORDER.indexOf(a.day)-DAY_ORDER.indexOf(b.day));
     $("syncLine").textContent=`From "${j.rota.title}" and ${H?"SAADI Team":"Breathe"}, read at ${new Date(j.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}.`;
     $("statusNote").hidden=true;
@@ -694,6 +695,8 @@ const HID=()=>W().hidden||{};
 // date of birth: payroll's (saved behind the Wages password) first, then QuickBooks' accounting record
 const dobOf=(s,q)=>(W().dob||{})[s.id]||(q&&q.dob)||"";
 const nk=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
+const fromPeople=s=>s&&s.pid!==undefined;
+const wageLv=s=>fromPeople(s)?(s.band==null?"none":s.band):W().staff[s.id];
 const hasLv=lv=>lv!==null&&lv!==undefined&&lv!==""&&lv!=="none";
 const birthday=(dob,n)=>String(+dob.slice(0,4)+n)+dob.slice(4);
 function qboFor(s){if(!QBO)return null;const em=nk(s.email);
@@ -709,7 +712,8 @@ function moveToSeven(x){if(!x||!Array.isArray(x.levels)||x.levels.some(l=>l.n===
   const staff={};Object.entries(x.staff||{}).forEach(([k,v])=>{staff[k]=v===6?7:v});return {levels,staff}}
 // The cover page needs each person's level but not their pay: copy only the level numbers and level names to the staffing settings.
 function syncLevelCopy(){if(!WG||!cfgLoaded)return;const lv={},names={};
-  Object.entries(WG.staff||{}).forEach(([id,v])=>{if(v!==null&&v!==undefined&&v!==""&&v!=="none")lv[id]=+v});
+  if(STAFF.length&&STAFF.every(fromPeople))STAFF.forEach(s=>{if(s.band!=null)lv[s.id]=s.band});
+  else Object.entries(WG.staff||{}).forEach(([id,v])=>{if(v!==null&&v!==undefined&&v!==""&&v!=="none")lv[id]=+v});
   W().levels.forEach(L=>{names[L.n]=L.name});
   if(JSON.stringify(lv)===JSON.stringify(CFG.levels||{})&&JSON.stringify(names)===JSON.stringify(CFG.levelNames||{}))return;
   Hub.doc("config/staffing").set({levels:lv,levelNames:names,levelsAt:new Date().toISOString()},{merge:true}).catch(()=>{})}
@@ -741,7 +745,7 @@ function renderWages(){
   const f=$("wgFilter").value.trim().toLowerCase(),hid=HID(),showRm=$("wgShowRm").checked;let unpaid16=0,noDob=0,under=0;
   const sal=w.salaried||{},nSal=STAFF.filter(s=>sal[s.id]).length;
   const nRm=STAFF.filter(s=>hid[s.id]&&!sal[s.id]).length;$("wgRmCount").textContent=nRm?`(${nRm})`:"";
-  const rows=STAFF.map(s=>{const saved=w.staff[s.id],lv=saved!==undefined?saved:suggestLevel(s.id),q=qboFor(s);return {s,lv,isSug:saved===undefined,q,dob:dobOf(s,q)}})
+  const rows=STAFF.map(s=>{const saved=wageLv(s),lv=saved!==undefined?saved:suggestLevel(s.id),q=qboFor(s);return {s,lv,isSug:saved===undefined,q,dob:dobOf(s,q)}})
     .filter(r=>!sal[r.s.id]&&(showRm||!hid[r.s.id])&&(showRm&&hid[r.s.id]||!$("wgCoachOnly").checked||hasLv(r.lv))&&(!f||fullName(r.s).toLowerCase().includes(f)))
     .sort((a,b)=>(hasLv(b.lv)?+b.lv:-1)-(hasLv(a.lv)?+a.lv:-1)||fullName(a.s).localeCompare(fullName(b.s)));
   $("wgStaff").innerHTML=`<thead><tr><th>Name</th><th>Age</th><th>Pay band</th><th>Band rate</th><th>Top-up</th><th>New pay scale</th><th>${nx?"From "+esc(pretty(nx.from,{day:"numeric",month:"short"})):"Next April"}</th><th>Paid now (payroll)</th><th>Notes</th><th></th></tr></thead><tbody>`+
@@ -761,7 +765,7 @@ function renderWages(){
       else if(pd!=null&&!dob&&pd<legalMin(21,today))warn.push("No date of birth: can't check the legal minimum");
       const isRm=!!hid[s.id];
       return `<tr class="${has?"lv"+(+lv):""}"${isRm?' style="opacity:.55"':""}><td>${esc(fullName(s))} <span class="muted">${esc(s.job||"")}</span>${isRm?' <span class="pill none">Removed</span>':""}</td><td class="m">${age==null?"–":age}</td>
-        <td><select data-wlv="${esc(s.id)}"${isSug?' class="sug"':""}><option value="none"${has?"":" selected"}>Not on the scale</option>${w.levels.map(L=>`<option value="${L.n}"${has&&+lv===L.n?" selected":""}>${BAND(L.n)}: ${esc(L.name)}</option>`).join("")}</select></td>
+        <td>${fromPeople(s)?`<b>${has?"Band "+BAND(lv):"–"}</b> <span class="muted small">${has?esc((levelOf(lv)||{}).name||""):"Not on the scale"}</span> <a class="small" href="people.html?p=${encodeURIComponent(s.pid)}" title="Pay bands are set in People">Change</a>`:`<select data-wlv="${esc(s.id)}"${isSug?' class="sug"':""}><option value="none"${has?"":" selected"}>Not on the scale</option>${w.levels.map(L=>`<option value="${L.n}"${has&&+lv===L.n?" selected":""}>${BAND(L.n)}: ${esc(L.name)}</option>`).join("")}</select>`}</td>
         <td class="m">${has?money(base):"–"}</td>
         <td>+£<input type="number" step="0.05" min="0" data-wtu="${esc(s.id)}" value="${tu?tu.toFixed(2):""}" placeholder="0.00"></td>
         <td class="m"><b>${has?money(now):"–"}</b></td><td class="m">${has&&later!=null?money(later):"–"}</td>
@@ -893,7 +897,7 @@ function renderCrib(){const w=W(),today=Hub.todayIso(),start=today<SCALE_START?S
   const nx=w.nmw.filter(x=>x.from>start).sort((a,b)=>a.from<b.from?-1:1)[0]||null,e0=nx?nx.from:start,end=addDays(String(+e0.slice(0,4)+1)+e0.slice(4),-1);
   const dm=d=>pretty(d,{day:"numeric",month:"short"}),dmy=d=>pretty(d,{day:"numeric",month:"short",year:"numeric"});
   const sal=w.salaried||{},hid=w.hidden||{};let nKept=0,nNoBand=0,nUnder=0;
-  const rows=STAFF.filter(s=>!sal[s.id]&&!hid[s.id]).map(s=>{const lv=w.staff[s.id],has=hasLv(lv)&&+lv>0,dob=dobOf(s,qboFor(s)),age=ageOn(dob,today);
+  const rows=STAFF.filter(s=>!sal[s.id]&&!hid[s.id]).map(s=>{const lv=wageLv(s),has=hasLv(lv)&&+lv>0,dob=dobOf(s,qboFor(s)),age=ageOn(dob,today);
       const p=PAID()[s.id],pd=p!==undefined&&p!==""&&p!==null?+p:null;return {s,lv,has,dob,age,pd}})
     .filter(r=>!SALS()[r.s.id]).filter(r=>r.has||r.pd!=null||+((w.holiday||{}).people||{})[r.s.id]?.hours>0).sort((a,b)=>fullName(a.s).localeCompare(fullName(b.s)));
   const cell=(v,from,kept)=>`<td class="m">${v>from+0.001?`<b style="color:var(--good)">${money(v)}</b>`:money(v)}${kept?'<div class="nx">kept</div>':""}</td>`;
@@ -935,7 +939,7 @@ function renderCost(){const w=W(),nx=nextNmw(),start=nx?nx.from:(()=>{const t=Hu
   const days=[...Array(365)].map((_,i)=>addDays(start,i));
   const sal=w.salaried||{},hid=w.hidden||{},hrs=(w.holiday||{}).people||{},items=[],noLv=[],noHrs=[];let total=0,same=0;
   STAFF.forEach(s=>{if(sal[s.id]||hid[s.id])return;const pd=(w.paid||{})[s.id];if(pd==null||pd==="")return;
-    const lv=w.staff[s.id];if(!hasLv(lv)){noLv.push(fullName(s));return}
+    const lv=wageLv(s);if(!hasLv(lv)){noLv.push(fullName(s));return}
     const h=+(hrs[s.id]||{}).hours||0;if(!h){noHrs.push(fullName(s));return}
     const dob=dobOf(s,qboFor(s));if(!dob)return;const tu=+(w.topup||{})[s.id]||0;
     // the rate only changes on a birthday or when the minimum wage changes, so work it out once per stretch of days

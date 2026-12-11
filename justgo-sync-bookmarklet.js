@@ -7,7 +7,8 @@
 //   1. covers the JustGo page with a small progress panel, so the tab stays in front while it works
 //      (Chrome stops loading lists in background tabs, which is why it no longer opens the hub straight away),
 //   2. works out which terms to read: every term running today from JustGo's Term list (Recreational, Pre-school, Novice...),
-//      the term view pinned as the default, the Rolling Term with the WAG / MAG squads, and whatever view is open now,
+//      the term view pinned as the default, the Rolling Term with the WAG / MAG squads, and whatever view is open now;
+//      in a term's last 2 weeks its next term is read instead (once it's set up in JustGo), so the class list and booking links move on,
 //   3. loads all of those terms together in a copy of the class list behind the panel and scrolls it until every class has loaded,
 //   4. takes the same text a select-all copy would give (class, time, group, Booked / Available / Trial / Wait List, term),
 //      plus each class's public booking link (what JustGo's "Copy Link" gives), for the Enquiry Desk emails,
@@ -88,6 +89,21 @@
   }
   const now = new Date();
   if (termList) termList.forEach(t => { if (!t.IsDeleted && new Date(t.StartDate) <= now && new Date(t.EndDate) >= now) terms.add(String(t.ClassTermId)); });
+  // In a term's last 2 weeks, read the next term's classes instead (e.g. Autumn Term 2026 Recreational -> Spring Term 2027 - Recreational),
+  // so the class list and its booking links point at the term families can still book. A term with no next term set up yet stays.
+  // Matched by name with the season, year and "term" taken out. The Rolling Term never swaps.
+  const swapped = [];
+  if (termList) {
+    const day = 864e5, base = s => String(s || "").toLowerCase().replace(/spring|summer|autumn|winter|term|\d{4}|[^a-z]/g, "");
+    termList.filter(t => terms.has(String(t.ClassTermId)) && String(t.ClassTermId) !== ROLLING_TERM && !t.IsDeleted && +new Date(t.EndDate) - now <= 14 * day).forEach(t => {
+      const end = +new Date(t.EndDate);
+      const nx = termList.filter(u => !u.IsDeleted && base(u.Name) === base(t.Name) && +new Date(u.StartDate) > now && +new Date(u.StartDate) >= end - 7 * day && +new Date(u.StartDate) <= end + 45 * day);
+      if (!nx.length) return;
+      terms.delete(String(t.ClassTermId));
+      nx.forEach(u => terms.add(String(u.ClassTermId)));
+      swapped.push(t.Name + " -> " + nx.map(u => u.Name).join(", "));
+    });
+  }
   frames.forEach(x => x.remove());
   if (!alive()) return;
   const main = await loadList([...terms], "Loading every class…");
@@ -112,11 +128,18 @@
     // Next term: starts once this term has (nearly) finished, so one-off terms running alongside this one aren't counted.
     const nxt = (termList || []).filter(t => termly(t) && new Date(t.StartDate) > now && +new Date(t.StartDate) >= curEnd - 7 * day && +new Date(t.StartDate) <= curEnd + 45 * day);
     if (cur.length && nxt.length && alive()) {
+      // This term's classes: from the main list, or (once the class list has moved on to next term) loaded on their own.
+      let curData = data;
+      if (cur.some(t => !terms.has(String(t.ClassTermId)))) {
+        const curList = await loadList(cur.map(t => String(t.ClassTermId)), "Loading this term's classes for renewals…");
+        curData = curList ? (tableData(curList.d, o => o.SessionGuid) || []) : [];
+        if (curList) curList.fr.remove();
+      }
       const nextList = await loadList(nxt.map(t => String(t.ClassTermId)), "Loading next term's classes…");
       const nextData = nextList ? (tableData(nextList.d, o => o.SessionGuid) || []) : [];
       if (nextList) nextList.fr.remove();
       const curIds = new Set(cur.map(t => t.ClassTermId)), nxtIds = new Set(nxt.map(t => t.ClassTermId));
-      const sessions = data.filter(o => curIds.has(o.TermId)).map(o => [o, "c"]).concat(nextData.filter(o => nxtIds.has(o.TermId)).map(o => [o, "n"]));
+      const sessions = curData.filter(o => curIds.has(o.TermId)).map(o => [o, "c"]).concat(nextData.filter(o => nxtIds.has(o.TermId)).map(o => [o, "n"]));
       sessions.forEach(([o, k]) => { o.__k = k; });
       // JustGo's register service needs the same sign-in headers its own register page sends: open one register and borrow them.
       say("Reading the class registers…");
@@ -248,7 +271,7 @@
   if (!alive()) return;
   frames.forEach(x => x.remove());
   const payload = { v: 6, at: new Date().toISOString(), n, total, terms: [...terms], text, club, links, ren, pay };
-  say("All " + n + " classes are ready." + renNote + payNote, "Open the hub, check the summary and press Save week.");
+  say("All " + n + " classes are ready." + (swapped.length ? " Next term's classes used: " + swapped.join("; ") + "." : "") + renNote + payNote, "Open the hub, check the summary and press Save week.");
   ov.querySelector("#saadiSyncBtns").innerHTML = "";
   // Open the hub at #jgwait and keep offering it the data (only to the hub's address) until it says it has it, for up to 2 minutes.
   btn("Open SAADI Hub", () => {

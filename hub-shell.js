@@ -11,6 +11,7 @@ const PAGES = [
   {group: "Front desk", items: [
     {href: "enquiry-desk.html", name: "Enquiry Desk", desc: "Answer enquiries, send trial invites and follow up until families join.", icon: "chat", badge: "enq"},
     {href: "email-assistant.html", name: "Email Assistant", desc: "Replies Claude has drafted for reception@: check, edit and send.", icon: "mail", badge: "mail"},
+    {href: "faq.html", name: "FAQ Answers", desc: "Common parent questions: type their email and send the answer from reception@.", icon: "help"},
     {href: "failed-payments.html", name: "Failed Payments", desc: "Payments that didn't go through, and a friendly offer to help.", icon: "card", badge: "pay"},
     {href: "term-renewals.html", name: "Term Renewals", desc: "Who has booked next term, and reminders for families who haven't.", icon: "repeat"}]},
   {group: "Business", items: [

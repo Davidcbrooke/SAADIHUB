@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f20779">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SAADI FAQ Answers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="hub.css?v=3">
+<script src="hub-shell.js?v=15" defer></script>
+<style>
+input[type=email]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+.to{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.to input{font-size:18px;width:min(420px,100%)}
+.qs{display:flex;flex-direction:column;gap:12px}
+.q{background:var(--surface);border:1px solid var(--line);border-left:7px solid var(--accent);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.q.todo{border-left-color:var(--warn)}
+.qtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.qtop b{font-size:17px;margin-right:auto}
+.qtop .n{font-size:13px;color:var(--muted)}
+.ans{white-space:pre-wrap;background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5}
+details summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14px}
+.ed{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.ed input[type=text],.ed textarea{width:100%;font:14px/1.5 Figtree,Arial,sans-serif;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.ed textarea{min-height:200px}
+.warnline{font-size:13px;color:var(--bad);font-weight:600}
+.log{font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:99px;font-weight:600;z-index:60}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="index.html">
+      <img src="saadi-logo-white.png" alt="SAADI Gymnastics" width="64" height="61">
+      <div><div class="eyebrow">SAADI Gymnastics</div><h1>FAQ Answers</h1></div>
+    </a>
+    <div class="head-right">
+      <nav class="hubnav needs-auth" aria-label="Hub pages"><a href="index.html">Hub</a><a href="enquiry-desk.html">Enquiry Desk</a><a href="email-assistant.html">Email Assistant</a><a href="faq.html" aria-current="page">FAQ Answers</a></nav>
+      <button type="button" class="needs-auth" data-lock>Lock</button>
+    </div>
+  </header>
+
+  <div id="statusNote" class="notice" hidden></div>
+
+  <section class="panel auth" id="authPanel" hidden>
+    <h2>Enter the password</h2>
+    <p class="muted" style="margin:0">FAQ Answers uses the SAADI Hub password.</p>
+    <form id="authForm" class="wrap" style="gap:12px;margin:0" novalidate>
+      <label class="f" for="authPass">Password <input type="password" id="authPass" autocomplete="current-password" required></label>
+      <label class="row" for="authRemember" style="font-size:14px;gap:6px"><input type="checkbox" id="authRemember" checked> Remember on this device</label>
+      <div class="row"><button class="primary" type="submit" id="authGo">Open</button><span id="authMsg" class="muted" aria-live="polite"></span></div>
+    </form>
+  </section>
+
+  <main class="wrap needs-auth" id="main">
+    <p class="muted" style="margin:0">A parent asks a common question? Type their email address, then press <b>Send answer</b> next to the question. The answer goes straight from reception@ as a SAADI email.</p>
+    <section class="panel">
+      <div class="to">
+        <label class="f" for="toEmail">Parent's email address <input type="email" id="toEmail" placeholder="parent@example.com" autocomplete="off"></label>
+        <label class="f" for="toName">First name (optional) <input type="text" id="toName" placeholder="e.g. Sarah" style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:18px;width:180px"></label>
+      </div>
+      <div class="small muted" id="mailerState" style="margin-top:8px"></div>
+    </section>
+
+    <div class="qs" id="qs"></div>
+    <div class="row"><button type="button" id="addQ">+ Add a question</button></div>
+
+    <details class="panel" id="sentBox">
+      <summary>Answers sent recently</summary>
+      <div class="log" id="log" style="margin-top:8px"></div>
+    </details>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="hub-core.js"></script>
+<script src="enquiry-core.js?v=23"></script>
+<script>
+"use strict";
+if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+const $=Hub.$, esc=Hub.esc;
+/* The questions and answers live in the Hub's data (config/faq), so reception can edit them here.
+   These are only the starting set. Anything in [square brackets] must be filled in before that answer can be sent
+   (the squad shop's web address and password are kept out of this public code and added on the page). */
+const STARTER=[
+  {id:"uniform",q:"How do I buy squad uniform?",subject:"How to buy SAADI squad uniform",heading:"Buying squad uniform",
+   body:"Our squad uniform is sold online by Little Stars, through a squad shop just for SAADI gymnasts.\n\n1. Go to the Little Stars website: [Little Stars web address]\n2. Log in to the squad shop with the password: [squad shop password]\n3. Choose your gymnast's items and sizes, and place your order.\n\nIf you're not sure which items or sizes your gymnast needs, just reply to this email and we'll help."},
+  {id:"ngl",q:"What is the NGL, and can my gymnast enter?",subject:"The NGL: what it is and who can enter",heading:"What is the NGL?",
+   body:"The National Gymnastics League (NGL) is a programme SAADI Gymnastics is delivering nationally, for British Gymnastics clubs across the country.\n\nOur award schemes: for our awards, the NGL is mostly a rebrand, so there's no great change from one award book to the next. Your gymnast carries on working through their awards just as before.\n\nCompetitions: the big difference is that the awards now link much more clearly to competitions. Each award book relates to a competition level, at both Recreational and General level, so you can see which competition your gymnast is working towards.\n\nCan my gymnast enter?\n• Gymnasts who train less than 2 hours a week can enter the NGL Recreational competitions.\n• Gymnasts who train from 2 to 10 hours a week can enter the NGL General League competitions.\n\nIf you'd like to know which level suits your gymnast, just reply to this email and we'll help."}
+];
+let S=EQ.settings({}), ITEMS=[], editing=null;
+const toast=t=>{const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)};
+const validEmail=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e||"").trim());
+const sameAddr=(a,b)=>String(a||"").toLowerCase()===String(b||"").toLowerCase();
+const mailerReady=()=>!!(S.mailerUrl&&S.mailerToken&&sameAddr(S.mailerFrom,S.sender));
+const gaps=it=>(String(it.body||"").match(/\[[^\]]+\]/g)||[]);
+const CFG=()=>Hub.doc("config/faq");
+
+/* ---------- the email: the same SAADI frame as the Enquiry Desk, with web addresses turned into links ---------- */
+function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g,u=>{const h=/^www\./.test(u)?"https://"+u:u;return `<a href="${h}" style="color:#d4066a;font-weight:700">${u}</a>`})}
+function build(it,name){
+  const hi="Hi "+(name||"there")+",";
+  const paras=[hi,...String(it.body).split(/\n\s*\n/)];
+  const html=EQ.shell(it.subject,it.heading||it.q,paras.map(p=>`<p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#1d1a1f">${linkify(p).replace(/\n/g,"<br>")}</p>`).join(""),S,
+    "You're receiving this because you asked SAADI Gymnastics a question.");
+  const text=hi+"\n\n"+it.body+"\n\nBest wishes,\n"+S.signOff;
+  return {subject:it.subject,html,text};
+}
+
+/* ---------- list ---------- */
+function render(){
+  $("qs").innerHTML=ITEMS.map((it,i)=>{const g=gaps(it),ed=editing===it.id;
+    return `<div class="q${g.length?" todo":""}" data-id="${esc(it.id)}">
+      <div class="qtop"><b>${esc(it.q)}</b><button type="button" class="primary" data-send="${i}"${g.length?" disabled":""}>Send answer</button></div>
+      ${g.length?`<div class="warnline">Fill in ${esc(g.join(", "))} (Edit this answer) before it can be sent.</div>`:""}
+      <details${ed?" open":""}><summary>${ed?"Edit this answer":"See or edit the answer"}</summary>
+        <div class="ed">
+          <label class="f">Question <input type="text" data-f="q" value="${esc(it.q)}"></label>
+          <label class="f">Email subject <input type="text" data-f="subject" value="${esc(it.subject)}"></label>
+          <label class="f">Heading in the email <input type="text" data-f="heading" value="${esc(it.heading||"")}"></label>
+          <label class="f">Answer (a blank line starts a new paragraph; web addresses become links; "Hi [name]," and the sign-off are added for you) <textarea data-f="body">${esc(it.body)}</textarea></label>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" data-save="${i}">Save</button><button type="button" data-test="${i}">Send me a test</button><span style="flex:1"></span><button type="button" data-del="${i}">Delete question</button></div>
+        </div>
+      </details>
+    </div>`}).join("")||'<p class="muted">No questions yet.</p>';
+}
+async function saveAll(){await CFG().set({items:ITEMS,updatedAt:new Date().toISOString()},{merge:true})}
+$("qs").addEventListener("toggle",e=>{if(e.target.tagName==="DETAILS"){const id=e.target.closest(".q").dataset.id;if(e.target.open)editing=id;else if(editing===id)editing=null}},true);
+$("qs").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.send!=null)return send(ITEMS[+b.dataset.send]);
+  if(b.dataset.save!=null||b.dataset.test!=null){
+    const i=+(b.dataset.save??b.dataset.test),box=b.closest(".q"),it=Object.assign({},ITEMS[i]);
+    box.querySelectorAll("[data-f]").forEach(x=>it[x.dataset.f]=x.value.trim());
+    if(!it.q||!it.subject||!it.body){toast("The question, subject and answer all need filling in.");return}
+    ITEMS[i]=it;await saveAll();
+    if(b.dataset.save!=null){toast("Saved");return}
+    const me=prompt("Send a test of this answer to which email address?",S.sender||"");if(!me)return;
+    return send(it,me.trim(),true);
+  }
+  if(b.dataset.del!=null){const i=+b.dataset.del;if(!confirm(`Delete the question "${ITEMS[i].q}"?`))return;ITEMS.splice(i,1);await saveAll();toast("Deleted")}
+});
+$("addQ").onclick=async()=>{const id="q"+Date.now().toString(36);ITEMS.push({id,q:"New question",subject:"Your question to SAADI Gymnastics",heading:"",body:"[Write the answer here]"});editing=id;await saveAll()};
+
+/* ---------- sending: from reception@ through the Enquiry Desk mailer; by hand from Gmail if that isn't set up ---------- */
+async function send(it,toOverride,isTest){
+  const to=(toOverride||$("toEmail").value).trim();
+  if(!validEmail(to)){toast("Type the parent's email address first.");$("toEmail").focus();return}
+  if(gaps(it).length){toast("Fill in "+gaps(it).join(", ")+" first.");return}
+  const e=build(it,isTest?"":$("toName").value.trim());
+  if(isTest)e.subject="[TEST] "+e.subject;
+  if(!mailerReady()){
+    try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([e.html],{type:"text/html"}),"text/plain":new Blob([e.text],{type:"text/plain"})})])}catch(x){try{await navigator.clipboard.writeText(e.text)}catch(y){}}
+    window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(S.sender)}&view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(e.subject)}`,"_blank");
+    toast("Sending from reception@ isn't set up, so the answer is copied: paste it into the Gmail window.");
+    if(!isTest)await log(it,to,"Copied to send by hand");return;
+  }
+  const btns=document.querySelectorAll("[data-send]");btns.forEach(x=>x.disabled=true);
+  try{
+    const r=await fetch(S.mailerUrl,{method:"POST",body:JSON.stringify({token:S.mailerToken,to,subject:e.subject,html:e.html,text:e.text,fromName:S.fromName})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||"not sent");
+    toast((isTest?"Test sent to ":"Answer sent to ")+to);
+    if(!isTest){await log(it,to,"Sent from "+S.mailerFrom);$("toEmail").value="";$("toName").value=""}
+  }catch(err){toast("Couldn't send ("+err.message+"). Try again, or send it from Gmail.")}
+  finally{render()}
+}
+async function log(it,to,via){try{await Hub.col("faqSent").add({at:new Date().toISOString(),to,qid:it.id,q:it.q,via})}catch(e){}}
+
+/* ---------- start ---------- */
+function mailerNote(){$("mailerState").innerHTML=mailerReady()?`Answers are sent from <b>${esc(S.mailerFrom)}</b>.`:`Sending from ${esc(S.sender||"reception@")} isn't set up yet (Enquiry Desk › Emails &amp; settings), so answers are copied for you to paste into Gmail.`}
+async function load(){
+  try{const d=await Hub.doc("config/enquiryDesk").get();S=EQ.settings(d.exists?d.data():{})}catch(e){}
+  Hub.doc("config/enquiryDesk").onSnapshot(d=>{if(d.exists){S=EQ.settings(d.data());mailerNote()}},()=>{});
+  mailerNote();
+  CFG().onSnapshot(async d=>{
+    if(!d.exists||!Array.isArray(d.data().items)){ITEMS=STARTER.map(x=>Object.assign({},x));await saveAll().catch(()=>{});return}
+    ITEMS=d.data().items;
+    // keep what's being typed: only redraw when nobody is mid-edit
+    if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest(".ed"))render();
+  },e=>{$("statusNote").hidden=false;$("statusNote").textContent="Couldn't load the questions ("+(e.code||"error")+")."});
+  Hub.col("faqSent").orderBy("at","desc").limit(30).onSnapshot(s=>{
+    $("log").innerHTML=s.docs.map(x=>{const v=x.data(),d=new Date(v.at);return `<div>${esc(d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}))} ${esc(d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))} · <b>${esc(v.q)}</b> → ${esc(v.to)} <span class="muted">(${esc(v.via)})</span></div>`}).join("")||'<span class="muted">Nothing sent yet.</span>';
+  },()=>{});
+}
+Hub.gate(load);
+</script>
+</body>
+</html>

@@ -391,8 +391,7 @@ const DEFAULT_SETTINGS={
     "Parent and Child":{price:8,include:true},
     "Youth Gym":{price:16,include:true},
     "Novice":{price:17,include:true},
-    "Novice Plus":{price:17,include:true},
-    "Advanced Recreational":{price:24,include:true},
+    "Novice Plus":{price:23,include:true},
     "WAG":{price:0,include:true},
     "Boys Squad":{price:0,include:true},
     "6 Hour Girls Squads":{price:0,include:true},
@@ -455,7 +454,7 @@ function groupOf(name,group,squadGroup){
   const rec=/^Recreational/i.test(group||"");  // one-to-ones mention "novice" in their names, so only rename recreational classes
   if(rec&&/novice\s*plus/i.test(name))return "Novice Plus";
   if((rec&&/novice/i.test(name))||group==="Recreational Plus")return "Novice";
-  if(group==="Recreational Advanced")return "Advanced Recreational";
+  if(group==="Recreational Advanced"||group==="Advanced Recreational")return "Novice Plus";  // renamed 17 Dec 2026
   if(group==="Squad"&&squadGroup)return squadGroup;
   return group;
 }
@@ -845,6 +844,9 @@ function applyRemoteSettings(){
   // Recreational Plus became Novice / Novice Plus: carry its saved price and setting across, then drop it.
   const old=groups["Recreational Plus"];
   if(old){["Novice","Novice Plus"].forEach(g=>{if(!(g in p))groups[g].price=old.price;if(!(g in (d.include||{})))groups[g].include=old.include});delete groups["Recreational Plus"]}
+  // Advanced Recreational became Novice Plus (17 Dec 2026): £92 a month = £23 a class over a 12-week term.
+  // Settings saved before the rename still list it, so use the new price until they're next saved.
+  if(groups["Advanced Recreational"]){groups["Novice Plus"].price=23;groups["Novice Plus"].include=groups["Novice Plus"].include||groups["Advanced Recreational"].include;delete groups["Advanced Recreational"]}
   if(!isOwner)Object.values(groups).forEach(g=>g.price=0);
   settings={termWeeks:d.termWeeks||DEFAULT_SETTINGS.termWeeks,lowFill:d.lowFill||DEFAULT_SETTINGS.lowFill,target:d.target||DEFAULT_SETTINGS.target,groups};
   render();

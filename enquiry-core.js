@@ -26,10 +26,10 @@ EQ.DEFAULTS={
   questionsDays:2,         // place not booked: send the "any questions?" email this many days after the book-your-place email
   lostCloseDays:7,         // close as "didn't join" this many days after the questions email
   offerGroups:{"Recreational":true,"Pre School":true,"Parent and Child":true,"Youth Gym":true,"Adult":true,
-    "Novice":false,"Novice Plus":false,"Advanced Recreational":false},
+    "Novice":false,"Novice Plus":false},
   // Used only when a class name doesn't say which ages or school years it's for. Ages in years.
   groupAges:{"Parent and Child":[1,3],"Pre School":[2,4],"Recreational":[4,11],"Youth Gym":[11,17],"Adult":[16,99],
-    "Novice":[5,11],"Novice Plus":[5,11],"Advanced Recreational":[6,14],"Play Gym":[0,4]},
+    "Novice":[5,11],"Novice Plus":[7,13],"Play Gym":[0,4]},
   templates:{}             // overrides of EQ.TEMPLATES, by type
 };
 EQ.settings=function(saved){
@@ -38,6 +38,7 @@ EQ.settings=function(saved){
     if(saved[k]&&typeof saved[k]==="object"&&!Array.isArray(saved[k])&&s[k]&&typeof s[k]==="object")Object.assign(s[k],saved[k]);
     else if(saved[k]!==undefined&&saved[k]!==null)s[k]=saved[k];
   }
+  delete s.offerGroups["Advanced Recreational"];delete s.groupAges["Advanced Recreational"];  // now Novice Plus
   return s;
 };
 

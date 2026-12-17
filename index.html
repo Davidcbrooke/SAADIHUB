@@ -166,7 +166,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventLi
 "use strict";
 const {$,esc,fmtDate,todayIso}=Hub;
 // Areas counted in the capacity headline unless changed in Prices & settings (same defaults as the Class Capacity page)
-const DEFAULT_INCLUDE={"Recreational":true,"Pre School":true,"Parent and Child":true,"Youth Gym":true,"Recreational Plus":true,"Advanced Recreational":true,"Adult":true};
+const DEFAULT_INCLUDE={"Recreational":true,"Pre School":true,"Parent and Child":true,"Youth Gym":true,"Recreational Plus":true,"Novice":true,"Novice Plus":true,"Advanced Recreational":true,"Adult":true};
 const pct=x=>isFinite(x)?Math.round(x*100)+"%":"–";
 let cap=null,plan=null;
 $("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});

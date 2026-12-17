@@ -166,7 +166,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventLi
 "use strict";
 const {$,esc,fmtDate,todayIso}=Hub;
 // Areas counted in the capacity headline unless changed in Prices & settings (same defaults as the Class Capacity page)
-const DEFAULT_INCLUDE={"Recreational":true,"Pre School":true,"Parent and Child":true,"Youth Gym":true,"Recreational Plus":true,"Novice":true,"Novice Plus":true,"Advanced Recreational":true,"Adult":true};
+const DEFAULT_INCLUDE={"Recreational":true,"Pre School":true,"Parent and Child":true,"Youth Gym":true,"Recreational Plus":true,"Novice":true,"Novice Plus":true,"Advanced Recreational":true};
 const pct=x=>isFinite(x)?Math.round(x*100)+"%":"–";
 let cap=null,plan=null;
 $("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -206,7 +206,7 @@ function loadCapacity(){
   Promise.all([Hub.doc("config/display").get().catch(()=>null),Hub.col("snapshots").orderBy("weekOf","desc").limit(1).get()]).then(([d,q])=>{
     if(q.empty){headline();return}
     const s=q.docs[0].data(),inc=Object.assign({},DEFAULT_INCLUDE,(d&&d.exists&&d.data().include)||{});
-    const list=(s.classes||[]).filter(c=>!c.legacy&&inc[c.group]);
+    const list=(s.classes||[]).filter(c=>!c.legacy&&c.group!=="Adult"&&inc[c.group]);
     let b=0,p=0,e=0,wl=0;list.forEach(c=>{b+=c.booked;p+=c.booked+c.avail+c.trial;e+=c.avail;wl+=c.wl});
     cap={fill:p?b/p:NaN,empty:e,wl,weekOf:s.weekOf};
     $("capMini").innerHTML=`<div><b>${pct(cap.fill)}</b><span>full</span></div><div><b>${e}</b><span>empty places</span></div><div><b>${wl}</b><span>on waiting lists</span></div>`;

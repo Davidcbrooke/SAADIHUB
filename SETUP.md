@@ -92,7 +92,7 @@ Do all of this on the reception PC, in Chrome.
 
 The settings are saved centrally, so any other PC that opens the desk with the hub password sends from reception@ too. Until step 4 is done, **Copy email to send myself** copies the email and opens Gmail as reception@ to paste it into.
 
-Trial classes: Recreational, Pre School, Parent and Child, Youth Gym and Adult are offered by default. Squads, Novice and Advanced aren't. Change these under **Emails & settings > Which classes to offer**.
+Trial classes: Recreational, Pre School, Parent and Child and Youth Gym are offered by default. Squads, Novice and Advanced aren't. Change these under **Emails & settings > Which classes to offer**.
 
 ## Every morning (reception, about 2 minutes)
 

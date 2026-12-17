@@ -398,7 +398,6 @@ const DEFAULT_SETTINGS={
     "4 Hour Girls Squads":{price:0,include:true},
     "Beginner and Development Girls Squad":{price:0,include:true},
     "Beginner and Development Boys Squad":{price:0,include:true},
-    "Adult":{price:8,include:true},
     "Play Gym":{price:5,include:false},
     "SEN Play Gym":{price:0,include:false},
     "Home Education":{price:0,include:false},
@@ -847,6 +846,7 @@ function applyRemoteSettings(){
   // Advanced Recreational became Novice Plus (17 Dec 2026): £92 a month = £23 a class over a 12-week term.
   // Settings saved before the rename still list it, so use the new price until they're next saved.
   if(groups["Advanced Recreational"]){groups["Novice Plus"].price=23;groups["Novice Plus"].include=groups["Novice Plus"].include||groups["Advanced Recreational"].include;delete groups["Advanced Recreational"]}
+  delete groups["Adult"];  // adult classes no longer run (17 Dec 2026)
   if(!isOwner)Object.values(groups).forEach(g=>g.price=0);
   settings={termWeeks:d.termWeeks||DEFAULT_SETTINGS.termWeeks,lowFill:d.lowFill||DEFAULT_SETTINGS.lowFill,target:d.target||DEFAULT_SETTINGS.target,groups};
   render();

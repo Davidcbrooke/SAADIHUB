@@ -32,7 +32,10 @@
 .com .t{flex:1;min-width:0}.com a{color:inherit;text-decoration:none}.com q{display:block;margin-top:4px}
 .fol{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .fol a{display:block;padding:8px 12px;border:1px solid var(--line,#e5e5ea);border-radius:10px;text-decoration:none;color:inherit}
-.fol a b{overflow-wrap:anywhere}.fol small{display:block;color:var(--muted);font-size:12px}
+.fol a b{overflow-wrap:anywhere}.com .bt{display:flex;gap:6px;flex:none}
+.fi{display:flex;border:1px solid var(--line,#e5e5ea);border-radius:10px;overflow:hidden}.fi a{flex:1;min-width:0;border:0!important;border-radius:0!important}
+.fi button{border:0;border-left:1px solid var(--line,#e5e5ea);border-radius:0;background:none;padding:0 12px;cursor:pointer}
+.fol small{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -86,16 +89,19 @@ function draw(d){
 <dl><dt>Job</dt><dd>${esc(a.job)}</dd><dt>Runs</dt><dd>${esc(a.when)}</dd>${a.last?`<dt>Last run</dt><dd>${when(a.last)}</dd>`:""}<dt>Now</dt><dd>${esc(a.detail)}</dd>${a.next?`<dt>Next</dt><dd>${when(a.next)}</dd>`:""}</dl></section>`}).join("")||'<p class="muted">No agent information yet.</p>';
   const e=s.engage, box=$("engage");
   if(e&&((e.follow||[]).length||(e.comment||[]).length)){
-    box.hidden=false; window._com=e.comment||[];
+    let dn;try{dn=new Set(JSON.parse(localStorage.getItem("ngl-engage-done")||"[]"))}catch(_){dn=new Set()}
+    box.hidden=false; window._com=(e.comment||[]).filter(x=>!dn.has("c:"+x.link)); const fl=(e.follow||[]).filter(f=>!dn.has("f:"+f.handle));
     const ig=h=>"https://www.instagram.com/"+encodeURIComponent(h)+"/";
     box.innerHTML=`<h2 style="margin-top:0">Today's NGL club engagement</h2>
 <p class="igtip">For the <b>NGL</b> Instagram: check you're on <b>@national_gymnastics_league</b> before you tap (hold your profile picture to switch accounts). Follow a few at a time.</p>
 ${e.note?`<p class="muted">${esc(e.note)}</p>`:""}
-${window._com.length?`<h3>Comment (${window._com.length})</h3>`+window._com.map((x,i)=>`<div class="com"><div class="t"><a href="${esc(x.link)}" target="_blank" rel="noopener"><b>@${esc(x.club_handle)}</b> ${esc(x.club||"")} ↗</a>${x.about?`<div class="muted" style="font-size:13px">${esc(x.about)}</div>`:""}<q>${esc(x.comment)}</q></div><button type="button" class="primary" data-copy="${i}">Copy comment</button></div>`).join(""):""}
-${(e.follow||[]).length?`<h3>Follow (${e.follow.length})</h3><div class="fol">`+e.follow.map(f=>`<a href="${ig(f.handle)}" target="_blank" rel="noopener"><b>@${esc(f.handle)}</b><small>${esc(f.club)}</small></a>`).join("")+"</div>":""}`;
+${window._com.length?`<h3>Comment (${window._com.length})</h3>`+window._com.map((x,i)=>`<div class="com"><div class="t"><a href="${esc(x.link)}" target="_blank" rel="noopener"><b>@${esc(x.club_handle)}</b> ${esc(x.club||"")} ↗</a>${x.about?`<div class="muted" style="font-size:13px">${esc(x.about)}</div>`:""}<q>${esc(x.comment)}</q></div><span class="bt"><button type="button" class="primary" data-copy="${i}">Copy comment</button><button type="button" data-done="c:${esc(x.link)}">Done ✓</button></span></div>`).join(""):'<p class="muted">All of today\'s comments are done. New ones come at 06:45 tomorrow.</p>'}
+${fl.length?`<h3>Follow (${fl.length})</h3><p class="muted" style="margin:0 0 8px;font-size:14px">Tap ✓ when you've followed, or if you already follow them.</p><div class="fol">`+fl.map(f=>`<div class="fi"><a href="${ig(f.handle)}" target="_blank" rel="noopener"><b>@${esc(f.handle)}</b><small>${esc(f.club)}</small></a><button type="button" data-done="f:${esc(f.handle)}" title="Done">✓</button></div>`).join("")+"</div>":'<p class="muted">All of today\'s follows are done.</p>'}`;
   } else box.hidden=true;
   $("upd").textContent=s.updatedAt?"Last updated "+when(s.updatedAt)+".":"";
 }
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-done]");if(!b)return;let dn;try{dn=new Set(JSON.parse(localStorage.getItem("ngl-engage-done")||"[]"))}catch(_){dn=new Set()}
+  dn.add(b.dataset.done);localStorage.setItem("ngl-engage-done",JSON.stringify([...dn].slice(-2000)));const r=b.closest(".com,.fi");if(r)r.remove()});
 document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-copy]");if(!b)return;const x=(window._com||[])[+b.dataset.copy];if(!x)return;
   try{await navigator.clipboard.writeText(x.comment);b.textContent="Copied ✓"}catch(_){b.textContent="Couldn't copy"}});
 Hub.gate(()=>Hub.doc("agents/summary").onSnapshot(d=>draw(d.exists?d.data():{}),e=>{$("statusNote").hidden=false;$("statusNote").textContent="Couldn't load the agents ("+(e.code||"error")+")."}));

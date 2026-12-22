@@ -26,6 +26,13 @@
 .ag dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:4px 10px;font-size:14px}.ag dt{color:var(--muted);font-weight:600}.ag dd{margin:0}
 .need{border-left:5px solid var(--warn);background:var(--warn-bg);padding:10px 12px;border-radius:10px;margin:0 0 8px}
 .need.bad{border-color:var(--bad);background:var(--bad-bg)}
+.eng h3{margin:14px 0 6px;font-size:15px}
+.igtip{border-left:5px solid var(--accent);background:var(--surface-2);padding:10px 12px;border-radius:10px;margin:0 0 6px;font-size:14px}
+.com{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#e5e5ea)}
+.com .t{flex:1;min-width:0}.com a{color:inherit;text-decoration:none}.com q{display:block;margin-top:4px}
+.fol{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.fol a{display:block;padding:8px 12px;border:1px solid var(--line,#e5e5ea);border-radius:10px;text-decoration:none;color:inherit}
+.fol a b{overflow-wrap:anywhere}.fol small{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -56,6 +63,7 @@
   <main class="wrap needs-auth" id="main">
     <p class="muted" style="margin:0">The SAADI agents: who they are, what they're doing and what needs a person. Updated from Dave's Mac every 15 minutes. (The NGL agents are in NGL Admin.)</p>
     <section class="panel"><h2 style="margin-top:0">Needs a person</h2><div id="needs"><p class="muted">Loading…</p></div></section>
+    <section class="panel eng" id="engage" hidden></section>
     <div class="ag" id="cards"></div>
     <p class="muted" style="font-size:13px" id="upd"></p>
   </main>
@@ -76,8 +84,20 @@ function draw(d){
   $("needs").innerHTML=needs.length?needs.map(a=>`<div class="need ${a.status==="red"?"bad":""}"><b>${esc(a.name)}</b>: ${esc(a.needs)}</div>`).join(""):'<p class="muted" style="margin:0">Nothing needs a person right now.</p>';
   $("cards").innerHTML=ags.map(a=>{const st=ST[a.status]||ST.grey;return `<section class="panel"><div class="top"><div class="ico" aria-hidden="true">${esc(a.icon)}</div><div class="nm"><b>${esc(a.name)}</b><span class="muted" style="font-size:13px">${esc(a.where)}</span></div><span class="pill ${st[1]}">${st[0]}</span></div>
 <dl><dt>Job</dt><dd>${esc(a.job)}</dd><dt>Runs</dt><dd>${esc(a.when)}</dd>${a.last?`<dt>Last run</dt><dd>${when(a.last)}</dd>`:""}<dt>Now</dt><dd>${esc(a.detail)}</dd>${a.next?`<dt>Next</dt><dd>${when(a.next)}</dd>`:""}</dl></section>`}).join("")||'<p class="muted">No agent information yet.</p>';
+  const e=s.engage, box=$("engage");
+  if(e&&((e.follow||[]).length||(e.comment||[]).length)){
+    box.hidden=false; window._com=e.comment||[];
+    const ig=h=>"https://www.instagram.com/"+encodeURIComponent(h)+"/";
+    box.innerHTML=`<h2 style="margin-top:0">Today's NGL club engagement</h2>
+<p class="igtip">For the <b>NGL</b> Instagram: check you're on <b>@national_gymnastics_league</b> before you tap (hold your profile picture to switch accounts). Follow a few at a time.</p>
+${e.note?`<p class="muted">${esc(e.note)}</p>`:""}
+${window._com.length?`<h3>Comment (${window._com.length})</h3>`+window._com.map((x,i)=>`<div class="com"><div class="t"><a href="${esc(x.link)}" target="_blank" rel="noopener"><b>@${esc(x.club_handle)}</b> ${esc(x.club||"")} ↗</a>${x.about?`<div class="muted" style="font-size:13px">${esc(x.about)}</div>`:""}<q>${esc(x.comment)}</q></div><button type="button" class="primary" data-copy="${i}">Copy comment</button></div>`).join(""):""}
+${(e.follow||[]).length?`<h3>Follow (${e.follow.length})</h3><div class="fol">`+e.follow.map(f=>`<a href="${ig(f.handle)}" target="_blank" rel="noopener"><b>@${esc(f.handle)}</b><small>${esc(f.club)}</small></a>`).join("")+"</div>":""}`;
+  } else box.hidden=true;
   $("upd").textContent=s.updatedAt?"Last updated "+when(s.updatedAt)+".":"";
 }
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-copy]");if(!b)return;const x=(window._com||[])[+b.dataset.copy];if(!x)return;
+  try{await navigator.clipboard.writeText(x.comment);b.textContent="Copied ✓"}catch(_){b.textContent="Couldn't copy"}});
 Hub.gate(()=>Hub.doc("agents/summary").onSnapshot(d=>draw(d.exists?d.data():{}),e=>{$("statusNote").hidden=false;$("statusNote").textContent="Couldn't load the agents ("+(e.code||"error")+")."}));
 </script>
 </body>

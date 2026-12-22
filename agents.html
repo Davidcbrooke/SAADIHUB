@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f20779">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SAADI Agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="hub.css?v=3">
+<script src="hub-shell.js?v=15" defer></script>
+<style>
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ag .panel{margin:0;display:flex;flex-direction:column;gap:8px}
+.ag .top{display:flex;align-items:center;gap:12px}
+.ag .ico{width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:22px;flex:none}
+.ag .nm{flex:1}.ag .nm b{display:block;font-size:17px}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.plain{background:var(--surface-2);color:var(--muted)}
+.ag dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:4px 10px;font-size:14px}.ag dt{color:var(--muted);font-weight:600}.ag dd{margin:0}
+.need{border-left:5px solid var(--warn);background:var(--warn-bg);padding:10px 12px;border-radius:10px;margin:0 0 8px}
+.need.bad{border-color:var(--bad);background:var(--bad-bg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="index.html">
+      <img src="saadi-logo-white.png" alt="SAADI Gymnastics" width="64" height="61">
+      <div><div class="eyebrow">SAADI Gymnastics</div><h1>Agents</h1></div>
+    </a>
+    <div class="head-right">
+      <nav class="hubnav needs-auth" aria-label="Hub pages"><a href="index.html">Hub</a><a href="enquiry-desk.html">Enquiry Desk</a><a href="email-assistant.html">Email Assistant</a><a href="agents.html" aria-current="page">Agents</a></nav>
+      <button type="button" class="needs-auth" data-lock>Lock</button>
+    </div>
+  </header>
+
+  <div id="statusNote" class="notice" hidden></div>
+
+  <section class="panel auth" id="authPanel" hidden>
+    <h2>Enter the password</h2>
+    <p class="muted" style="margin:0">Agents uses the SAADI Hub password.</p>
+    <form id="authForm" class="wrap" style="gap:12px;margin:0" novalidate>
+      <label class="f" for="authPass">Password <input type="password" id="authPass" autocomplete="current-password" required></label>
+      <label class="row" for="authRemember" style="font-size:14px;gap:6px"><input type="checkbox" id="authRemember" checked> Remember on this device</label>
+      <div class="row"><button class="primary" type="submit" id="authGo">Open</button><span id="authMsg" class="muted" aria-live="polite"></span></div>
+    </form>
+  </section>
+
+  <main class="wrap needs-auth" id="main">
+    <p class="muted" style="margin:0">The SAADI agents: who they are, what they're doing and what needs a person. Updated from Dave's Mac every 15 minutes. (The NGL agents are in NGL Admin.)</p>
+    <section class="panel"><h2 style="margin-top:0">Needs a person</h2><div id="needs"><p class="muted">Loading…</p></div></section>
+    <div class="ag" id="cards"></div>
+    <p class="muted" style="font-size:13px" id="upd"></p>
+  </main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="hub-core.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ST={green:["OK","good"],amber:["Check","warn"],red:["Needs you","bad"],blue:["Paused","plain"],grey:["Waiting","plain"]};
+const when=t=>{if(!t)return"";const d=new Date(t);if(isNaN(d))return esc(t);return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
+function draw(d){
+  let s={};try{s=JSON.parse(d.json||"{}")}catch(e){}
+  const ags=(s.agents||[]);
+  const needs=ags.filter(a=>a.needs);
+  $("needs").innerHTML=needs.length?needs.map(a=>`<div class="need ${a.status==="red"?"bad":""}"><b>${esc(a.name)}</b>: ${esc(a.needs)}</div>`).join(""):'<p class="muted" style="margin:0">Nothing needs a person right now.</p>';
+  $("cards").innerHTML=ags.map(a=>{const st=ST[a.status]||ST.grey;return `<section class="panel"><div class="top"><div class="ico" aria-hidden="true">${esc(a.icon)}</div><div class="nm"><b>${esc(a.name)}</b><span class="muted" style="font-size:13px">${esc(a.where)}</span></div><span class="pill ${st[1]}">${st[0]}</span></div>
+<dl><dt>Job</dt><dd>${esc(a.job)}</dd><dt>Runs</dt><dd>${esc(a.when)}</dd>${a.last?`<dt>Last run</dt><dd>${when(a.last)}</dd>`:""}<dt>Now</dt><dd>${esc(a.detail)}</dd>${a.next?`<dt>Next</dt><dd>${when(a.next)}</dd>`:""}</dl></section>`}).join("")||'<p class="muted">No agent information yet.</p>';
+  $("upd").textContent=s.updatedAt?"Last updated "+when(s.updatedAt)+".":"";
+}
+Hub.gate(()=>Hub.doc("agents/summary").onSnapshot(d=>draw(d.exists?d.data():{}),e=>{$("statusNote").hidden=false;$("statusNote").textContent="Couldn't load the agents ("+(e.code||"error")+")."}));
+</script>
+</body>
+</html>

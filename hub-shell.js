@@ -17,7 +17,8 @@ const PAGES = [
   {group: "Business", items: [
     {href: "class-capacity.html", name: "Class Capacity", desc: "How full every class is: empty places and waiting lists, week by week.", icon: "chart"},
     {href: "business-plan.html", name: "Business Plan", desc: "Every objective with its owner, due date and progress.", icon: "target"},
-    {href: "calendar.html", name: "Club Calendar", desc: "Term dates, assessments and competitions, with clashes flagged.", icon: "calendar"}]},
+    {href: "calendar.html", name: "Club Calendar", desc: "Term dates, assessments and competitions, with clashes flagged.", icon: "calendar"},
+    {href: "agents.html", name: "Agents", desc: "The SAADI agents (Email Assistant, Hub Requests): what they're doing and what needs a person.", icon: "target"}]},
   {group: "Team", items: [
     {href: "guide.html", name: "How it works", desc: "Step by step: what each Team page is for, what to do each week, when something happens, at month end, and the steps for staff.", icon: "help"},
     {href: "people.html", name: "People", desc: "Find someone or add a new person. Each person's record: personal details, job and pay, working days and classes, holiday and absence, documents.", icon: "people"},
